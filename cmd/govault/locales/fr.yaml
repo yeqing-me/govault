@@ -228,7 +228,6 @@ errorShareKeys: "L’élément ou une pièce jointe n’a pas de clé de chiffre
 errorCollectionChanged: "L’élément ou ses collections ont changé. Synchronisez et réessayez."
 tools: Outils
 generator: Générateur
-vaultHealth: Santé du coffre
 archive: Archive
 trash: Corbeille
 settings: Paramètres
@@ -571,28 +570,6 @@ usernameNeedsEmail: Saisissez une adresse e-mail
 usernameNeedsDomain: Saisissez votre domaine fourre-tout
 useUsername: Utiliser ce nom d’utilisateur
 
-# Vault Health
-
-healthReused: Réutilisés
-healthWeak: Faibles
-healthExpiringCards: Cartes expirant bientôt
-healthUnsecured: HTTP non sécurisé
-healthFilterEmpty: Aucun problème dans cette catégorie.
-healthAllClear: Tout est en ordre
-healthAllClearDetail: Aucun mot de passe réutilisé ou faible, aucune carte expirant bientôt ni aucun site non sécurisé.
-reusedPasswords: Mots de passe réutilisés
-weakPasswords: Mots de passe faibles
-unsecuredWebsites: Sites web non sécurisés
-healthLocalOnly: Vérifié uniquement sur cet appareil. Rien n’est envoyé au serveur.
-openItem: "Ouvrir {name}"
-usedInItems: "{count, plural, one {Utilisé dans # élément} other {Utilisé dans # éléments}}"
-weakCommon: Mot de passe courant
-weakShort: "{count, plural, one {Moins de # caractère} other {Moins de # caractères}}"
-weakPattern: Surtout une suite ou des répétitions
-weakOneClass: N’utilise qu’un seul type de caractère
-weakGuessable: Facile à deviner
-cardExpired: "Expirée {expiry}"
-cardExpires: "Expire {expiry}"
 
 # Backup and import
 
@@ -854,9 +831,6 @@ appearanceSystem: Système
 appearanceLight: Clair
 appearanceDark: Sombre
 hasPasskey: Contient une clé d’accès
-duplicateLogins: Identifiants en double
-duplicateGroup: "{site} · {username} · {count, plural, one {# élément} other {# éléments}}"
-duplicateGroupNoUsername: "{site} · Sans nom d’utilisateur · {count, plural, one {# élément} other {# éléments}}"
 itemsSelected: "{count, plural, one {# élément sélectionné} other {# éléments sélectionnés}}"
 moveToFolderMenu: Vers un dossier…
 moveToTrashMenu: Mettre à la corbeille…
@@ -879,11 +853,9 @@ bulkUnarchivedCount: "{count, plural, =0 {Aucun élément désarchivé} one {# �
 bulkDeletedCount: "{count, plural, =0 {Aucun élément supprimé} one {# élément supprimé définitivement} other {# éléments supprimés définitivement}}"
 bulkMovedCount: "{count, plural, =0 {Aucun élément déplacé} one {# élément déplacé} other {# éléments déplacés}}"
 vaultItems: Éléments du coffre
-healthDuplicates: Doublons
 bulkMoveStopped: Le déplacement ne s’est pas terminé
 bulkMoveMaybePartial: "{reason} Certains éléments se trouvent peut-être déjà dans le dossier."
 expiredCard: Carte expirée
-weakPassword: Mot de passe faible
 
 # NSGo catalogs
 

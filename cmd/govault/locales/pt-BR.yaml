@@ -228,7 +228,6 @@ errorShareKeys: "O item ou um anexo não tem uma chave de criptografia própria.
 errorCollectionChanged: "O item ou seus conjuntos foram alterados. Sincronize e tente novamente."
 tools: Ferramentas
 generator: Gerador
-vaultHealth: Saúde do cofre
 archive: Arquivo
 trash: Lixeira
 settings: Configurações
@@ -571,28 +570,6 @@ usernameNeedsEmail: Digite um endereço de e-mail
 usernameNeedsDomain: Digite seu domínio pega-tudo
 useUsername: Usar nome de usuário
 
-# Vault Health
-
-healthReused: Reutilizadas
-healthWeak: Fracas
-healthExpiringCards: Cartões vencendo
-healthUnsecured: HTTP inseguro
-healthFilterEmpty: Nenhum problema nesta categoria.
-healthAllClear: Tudo certo
-healthAllClearDetail: Nenhuma senha reutilizada ou fraca, cartão vencendo ou site inseguro.
-reusedPasswords: Senhas reutilizadas
-weakPasswords: Senhas fracas
-unsecuredWebsites: Sites inseguros
-healthLocalOnly: Verificado apenas neste dispositivo. Nada é enviado a servidores.
-openItem: "Abrir {name}"
-usedInItems: "{count, plural, one {Usada em # item} other {Usada em # itens}}"
-weakCommon: Senha comum
-weakShort: "{count, plural, one {Menos de # caractere} other {Menos de # caracteres}}"
-weakPattern: Maioria em sequência ou caracteres repetidos
-weakOneClass: Usa apenas um tipo de caractere
-weakGuessable: Fácil de adivinhar
-cardExpired: "Vencido {expiry}"
-cardExpires: "Vence {expiry}"
 
 # Backup and import
 
@@ -854,9 +831,6 @@ appearanceSystem: Sistema
 appearanceLight: Claro
 appearanceDark: Escuro
 hasPasskey: Tem chave de acesso
-duplicateLogins: Credenciais duplicadas
-duplicateGroup: "{site} · {username} · {count, plural, one {# item} other {# itens}}"
-duplicateGroupNoUsername: "{site} · Sem usuário · {count, plural, one {# item} other {# itens}}"
 itemsSelected: "{count, plural, one {# item selecionado} other {# itens selecionados}}"
 moveToFolderMenu: Mover para pasta…
 moveToTrashMenu: Mover para a lixeira…
@@ -879,11 +853,9 @@ bulkUnarchivedCount: "{count, plural, =0 {Nada desarquivado} one {# item desarqu
 bulkDeletedCount: "{count, plural, =0 {Nada excluído} one {# item excluído permanentemente} other {# itens excluídos permanentemente}}"
 bulkMovedCount: "{count, plural, =0 {Nada movido} one {# item movido} other {# itens movidos}}"
 vaultItems: Itens do cofre
-healthDuplicates: Duplicados
 bulkMoveStopped: A movimentação não terminou
 bulkMoveMaybePartial: "{reason} Alguns itens podem já estar na pasta."
 expiredCard: Cartão vencido
-weakPassword: Senha fraca
 
 # NSGo catalogs
 

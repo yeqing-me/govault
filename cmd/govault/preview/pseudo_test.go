@@ -188,7 +188,6 @@ func TestPseudoLocaleShowsNoHardcodedText(t *testing.T) {
 	scene("generator-passphrase", func() {
 		m.UpdatePrefs(func(p UserPrefs) UserPrefs { p.GeneratorMode = "passphrase"; return p })
 	})
-	scene("health", func() { m.Route.Set(RouteHealth) })
 	scene("settings", func() { m.Route.Set(RouteSettings) })
 	scene("import-empty", func() { m.Route.Set(RouteImport) })
 	scene("folder-dialog", func() { m.Route.Set(RouteVault); m.OpenNewFolderModal() })

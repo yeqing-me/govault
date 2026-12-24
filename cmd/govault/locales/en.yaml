@@ -345,9 +345,8 @@ errorShareKeys: "This item or an attachment lacks a separate encryption key. It 
 errorCollectionChanged: "The item or its collections changed. Sync and try again."
 tools:
   message: Tools
-  description: The sidebar heading over Generator, Vault Health, Archive, Trash and Settings.
+  description: The sidebar heading over Generator, Archive, Trash and Settings.
 generator: Generator
-vaultHealth: Vault Health
 archive:
   message: Archive
   description: The place archived items are kept (noun), in the sidebar and as a title.
@@ -872,40 +871,6 @@ usernameNeedsEmail: Enter an email address
 usernameNeedsDomain: Enter your catch-all domain
 useUsername: Use username
 
-# Vault Health
-
-healthReused:
-  message: Reused
-  description: The Vault Health count of passwords used by more than one item.
-healthWeak:
-  message: Weak
-  description: The Vault Health count of weak passwords.
-healthExpiringCards: Expiring Cards
-healthUnsecured:
-  message: Unsecured HTTP
-  description: The Vault Health count of logins whose website uses http:// rather than https://.
-healthFilterEmpty: No issues in this category.
-healthAllClear: All clear
-healthAllClearDetail: No reused or weak passwords, expiring cards or unsecured websites.
-reusedPasswords: Reused Passwords
-weakPasswords: Weak Passwords
-unsecuredWebsites: Unsecured Websites
-healthLocalOnly: Checked on this device only. Nothing is sent to a server.
-openItem:
-  message: "Open {name}"
-  description: What screen readers say of a Vault Health row that opens the item called name.
-usedInItems: "{count, plural, one {Used in # item} other {Used in # items}}"
-weakCommon: Common password
-weakShort: "{count, plural, one {Shorter than # character} other {Shorter than # characters}}"
-weakPattern: Mostly a sequence or repeated characters
-weakOneClass: Uses only one type of character
-weakGuessable: Easy to guess
-cardExpired:
-  message: "Expired {expiry}"
-  description: A card that expired; expiry is its month and year, such as 04/2026.
-cardExpires:
-  message: "Expires {expiry}"
-  description: A card that expires soon; expiry is its month and year, such as 04/2026.
 
 # Backup and import
 
@@ -1301,15 +1266,6 @@ appearanceDark:
 hasPasskey:
   message: Has a passkey
   description: Accessibility name of the small key icon on a vault list row whose login stores a passkey.
-duplicateLogins:
-  message: Duplicate Logins
-  description: Vault Health check and section listing logins that have the same website and username.
-duplicateGroup:
-  message: "{site} · {username} · {count, plural, one {# item} other {# items}}"
-  description: Header of a group of duplicate logins in Vault Health. site is a website domain such as github.com, username the login's username.
-duplicateGroupNoUsername:
-  message: "{site} · No username · {count, plural, one {# item} other {# items}}"
-  description: Header of a group of duplicate logins in Vault Health whose logins have no username. site is a website domain such as github.com.
 itemsSelected:
   message: "{count, plural, one {# item selected} other {# items selected}}"
   description: Shown in the detail pane, and announced, when several vault items are selected.
@@ -1366,9 +1322,6 @@ bulkMovedCount:
 vaultItems:
   message: Vault items
   description: Accessibility name of the list of vault items in the middle pane.
-healthDuplicates:
-  message: Duplicates
-  description: Vault Health tile counting groups of duplicate logins; keep it short like the other tiles.
 bulkMoveStopped:
   message: The move did not finish
   description: Title of the result when moving selected items to a folder failed partway.
@@ -1378,6 +1331,3 @@ bulkMoveMaybePartial:
 expiredCard:
   message: Expired card
   description: Tooltip and accessibility label of an expired card in the vault list, also shown by its expiration date.
-weakPassword:
-  message: Weak password
-  description: A short warning under a login's password in the item details.

@@ -11,7 +11,6 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/api"
-	"github.com/txchen/govault/internal/vaultcore/health"
 	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
@@ -208,15 +207,10 @@ func detailContent(cx *core.Scope, m *AppModel, c *state.Cipher) core.Node {
 				value:  staticValue(locales.HiddenByOrganization(cx)),
 			}))
 		} else if c.Login.Password != "" {
-			warning := ""
-			if c.Type == api.CipherTypeLogin && health.WeaknessOf(c.Login.Password) != health.NotWeak {
-				warning = locales.WeakPassword(cx)
-			}
 			rows = append(rows, fieldRow(locales.Password(cx), fieldOpts{
-				testID:  "detail-password-value",
-				secret:  true,
-				warning: warning,
-				mono:    true,
+				testID: "detail-password-value",
+				secret: true,
+				mono:   true,
 				spans: func() []core.Span {
 					if m.RevealPW.Get() {
 						return passwordSpans(c.Login.Password)

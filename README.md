@@ -45,7 +45,7 @@
 
 **功能范围**. 请在网页端密码库中创建账户. 在 GoVault 中, 你可以查看每个通行密钥对应的网站和创建日期, 也可以删除通行密钥. 如需创建通行密钥或使用它登录, 请使用 Bitwarden 浏览器扩展. GoVault 不支持浏览器扩展集成或 Bitwarden Send.
 
-**免费版与 Premium**. 即使使用 bitwarden.com 免费账户, 也可以通过 GoVault 桌面应用或 `gv get totp` 在本地生成 TOTP 验证码, 并在本地运行 Vault Health 检查. 在官方应用中, 这些功能仅对 Premium 用户开放. 使用 Bitwarden 服务器时, 附件, 归档, YubiKey 和 Duo 设置, 紧急访问以及通过 Send 发送文件仍需 Premium 订阅.
+**免费版与 Premium**. 即使使用 bitwarden.com 免费账户, 也可以通过 GoVault 桌面应用或 `gv get totp` 在本地生成 TOTP 验证码. 在官方应用中, 这些功能仅对 Premium 用户开放. 使用 Bitwarden 服务器时, 附件, 归档, YubiKey 和 Duo 设置, 紧急访问以及通过 Send 发送文件仍需 Premium 订阅.
 
 ## 安装
 **macOS 13+** · [Homebrew](https://brew.sh) (推荐)
@@ -96,11 +96,10 @@ go tool nsgo build -target macos_arm64 ./cmd/govault   # macOS 应用包
 - 可选的本地只读 `ssh-agent` 默认在签名前请求确认. 在 Windows 上默认通过命名管道 `\\.\pipe\govault-ssh-agent` 提供, 也可在设置中选择 `\\.\pipe\openssh-ssh-agent`, 可按连接, 进程或应用记住授权 (默认按应用), 无操作审批默认 30 秒后自动取消并可在设置中选择 1/5/15 分钟或从不. 启用 **Follow vault lock** 后, 密码库解锁期间可自动签名.
 - 启用 **Follow vault lock** 后, 密码库锁定期间仍会在内存中保留符合条件的公钥. 收到匹配的请求时, 你可以解锁密码库以批准签名.
 - 编辑登录项目时, 可为每个 URI 单独选择 Bitwarden 提供的 7 种匹配模式之一.
-- 列表中会用图标标出通行密钥和已过期的支付卡. 登录项目详情中会直接显示弱密码提示.
+- 列表中会用图标标出通行密钥和已过期的支付卡.
 - **团队密码库**支持在有写入权限的组织集合中创建任意类型的项目. 可通过项目顶部的 **Collections** 按钮或右键菜单管理项目所属的集合.
 - 可将项目拖到文件夹或 **No Folder**. 拖到集合时, 只有属于该组织且可编辑的项目才会加入集合.
 - 将个人项目永久转移到组织前, GoVault 会请求确认. 转移受保护的项目时, 还需再次输入主密码.
-- **Vault Health** 在本地检查弱密码, 重复使用的密码, 重复的登录项目, 即将过期的支付卡和不安全的网站.
 - **导入审核**支持逐项确认变更. 导入 Bitwarden JSON 时可创建或更新项目, 导入 CSV 时仅可创建项目.
 - **加密备份**可将密码库导出为受密码保护且兼容 Bitwarden 的 JSON 文件.
 - 可上传, 下载和删除加密附件. 下载的附件会保存为仅当前用户可访问的文件.

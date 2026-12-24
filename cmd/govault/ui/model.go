@@ -14,7 +14,6 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 	"github.com/txchen/govault/cmd/govault/clitool"
 	"github.com/txchen/govault/internal/vaultcore/api"
-	"github.com/txchen/govault/internal/vaultcore/health"
 	"github.com/txchen/govault/internal/vaultcore/sshagent"
 	"github.com/txchen/govault/internal/vaultcore/state"
 	"github.com/txchen/govault/internal/vaultcore/store"
@@ -26,7 +25,6 @@ const (
 	RouteVault MainRoute = iota
 	RouteGenerator
 	RouteSettings
-	RouteHealth
 	RouteImport
 )
 
@@ -169,7 +167,6 @@ type AppModel struct {
 	Organizations   *core.Signal[[]state.Organization]
 	Collections     *core.Signal[[]state.Collection]
 	AllCounts       *core.Signal[VaultCounts]
-	Health          *core.Signal[health.Report]
 	FilteredItems   *core.Collection[string, state.CipherSummary]
 	SelectedID      *core.Signal[string]
 	// LoginPreset is the server choice on the sign-in screen (login.go).
@@ -215,7 +212,6 @@ type AppModel struct {
 	// SearchAll widens a search typed in a section to the whole vault.
 	SearchAll *core.Signal[bool]
 
-	HealthFilter *core.Signal[HealthCategory]
 	CanGoBack    *core.Signal[bool]
 	CanGoForward *core.Signal[bool]
 
@@ -371,7 +367,6 @@ func NewAppModel(app *core.Scope, coreSvc DesktopVault, hooks PlatformHooks) *Ap
 		Organizations:       core.NewSignalFunc(app, []state.Organization(nil), nil),
 		Collections:         core.NewSignalFunc(app, []state.Collection(nil), nil),
 		AllCounts:           core.NewSignalFunc(app, VaultCounts{ByFolder: map[string]int{}}, nil),
-		Health:              core.NewSignalFunc(app, health.Report{}, nil),
 		FilteredItems:       core.NewCollectionFunc(app, func(c state.CipherSummary) string { return c.ID }, cipherSummaryEqual, nil),
 		SelectedID:          core.NewSignal(app, ""),
 		ActiveCipher:        core.NewSignal[*state.Cipher](app, nil),
@@ -391,7 +386,6 @@ func NewAppModel(app *core.Scope, coreSvc DesktopVault, hooks PlatformHooks) *Ap
 		TOTPPeriod:          core.NewSignal(app, 30),
 		MainWinVisible:      core.NewSignal(app, false),
 		SearchAll:           core.NewSignal(app, false),
-		HealthFilter:        core.NewSignal(app, HealthAll),
 		CanGoBack:           core.NewSignal(app, false),
 		CanGoForward:        core.NewSignal(app, false),
 		SidebarW:            core.NewSignal(app, clampWidth(p.SidebarWidth, MinSidebarWidth, MaxSidebarWidth, DefaultSidebarWidth)),

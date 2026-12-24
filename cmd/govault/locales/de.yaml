@@ -228,7 +228,6 @@ errorShareKeys: "Dem Eintrag oder einem Anhang fehlt ein eigener Schlüssel. Ein
 errorCollectionChanged: "Der Eintrag oder seine Sammlungen haben sich geändert. Synchronisiere und versuche es erneut."
 tools: Werkzeuge
 generator: Generator
-vaultHealth: Tresor-Check
 archive: Archiv
 trash: Papierkorb
 settings: Einstellungen
@@ -571,28 +570,6 @@ usernameNeedsEmail: Gib eine E-Mail-Adresse ein
 usernameNeedsDomain: Gib deine Catch-all-Domain ein
 useUsername: Benutzernamen verwenden
 
-# Vault Health
-
-healthReused: Wiederverwendet
-healthWeak: Schwach
-healthExpiringCards: Ablaufende Karten
-healthUnsecured: Unsicheres HTTP
-healthFilterEmpty: Keine Probleme in dieser Kategorie.
-healthAllClear: Alles in Ordnung
-healthAllClearDetail: Keine wiederverwendeten oder schwachen Passwörter, ablaufenden Karten oder unsicheren Websites.
-reusedPasswords: Wiederverwendete Passwörter
-weakPasswords: Schwache Passwörter
-unsecuredWebsites: Unsichere Websites
-healthLocalOnly: Wird nur auf diesem Gerät geprüft. Nichts wird an einen Server gesendet.
-openItem: "{name} öffnen"
-usedInItems: "{count, plural, one {In # Eintrag verwendet} other {In # Einträgen verwendet}}"
-weakCommon: Häufiges Passwort
-weakShort: "{count, plural, one {Kürzer als # Zeichen} other {Kürzer als # Zeichen}}"
-weakPattern: Überwiegend Zeichenfolge oder Wiederholungen
-weakOneClass: Verwendet nur einen Zeichentyp
-weakGuessable: Leicht zu erraten
-cardExpired: "Abgelaufen {expiry}"
-cardExpires: "Läuft ab {expiry}"
 
 # Backup and import
 
@@ -854,9 +831,6 @@ appearanceSystem: System
 appearanceLight: Hell
 appearanceDark: Dunkel
 hasPasskey: Hat einen Passkey
-duplicateLogins: Doppelte Zugangsdaten
-duplicateGroup: "{site} · {username} · {count, plural, one {# Eintrag} other {# Einträge}}"
-duplicateGroupNoUsername: "{site} · Kein Nutzername · {count, plural, one {# Eintrag} other {# Einträge}}"
 itemsSelected: "{count, plural, one {# Eintrag ausgewählt} other {# Einträge ausgewählt}}"
 moveToFolderMenu: In Ordner…
 moveToTrashMenu: In Papierkorb…
@@ -879,11 +853,9 @@ bulkUnarchivedCount: "{count, plural, =0 {Nichts dearchiviert} one {# Eintrag de
 bulkDeletedCount: "{count, plural, =0 {Nichts gelöscht} one {# Eintrag dauerhaft gelöscht} other {# Einträge dauerhaft gelöscht}}"
 bulkMovedCount: "{count, plural, =0 {Nichts verschoben} one {# Eintrag verschoben} other {# Einträge verschoben}}"
 vaultItems: Tresoreinträge
-healthDuplicates: Duplikate
 bulkMoveStopped: Verschieben nicht abgeschlossen
 bulkMoveMaybePartial: "{reason} Einige Einträge befinden sich möglicherweise bereits im Ordner."
 expiredCard: Abgelaufene Karte
-weakPassword: Schwaches Passwort
 
 # NSGo catalogs
 

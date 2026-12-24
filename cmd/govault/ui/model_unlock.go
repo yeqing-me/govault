@@ -13,7 +13,6 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/crypto"
-	"github.com/txchen/govault/internal/vaultcore/health"
 	"github.com/txchen/govault/internal/vaultcore/state"
 	"github.com/txchen/govault/internal/vaultcore/store"
 )
@@ -528,14 +527,12 @@ func (m *AppModel) clearUnlockedUI() {
 	m.RevealCard.Set(false)
 	m.SearchQuery.Set("")
 	m.SearchAll.Set(false)
-	m.HealthFilter.Set(HealthAll)
 	m.clearHistory()
 	m.Folders.Set(nil)
 	m.Organizations.Set(nil)
 	m.Collections.Set(nil)
 	m.FilteredItems.Replace(nil)
 	m.AllCounts.Set(VaultCounts{ByFolder: map[string]int{}})
-	m.Health.Set(health.Report{})
 	m.ReleaseSecureInput()
 }
 

@@ -228,7 +228,6 @@ errorShareKeys: "항목 또는 첨부 파일에 별도의 암호화 키가 없�
 errorCollectionChanged: "항목 또는 소속 컬렉션이 변경되었습니다. 동기화 후 다시 시도하세요."
 tools: 도구
 generator: 생성기
-vaultHealth: 보관함 상태
 archive: 아카이브
 trash: 휴지통
 settings: 설정
@@ -571,28 +570,6 @@ usernameNeedsEmail: 이메일 주소를 입력하세요
 usernameNeedsDomain: 캐치올 도메인을 입력하세요
 useUsername: 이 사용자 이름 사용
 
-# Vault Health
-
-healthReused: 중복 사용
-healthWeak: 취약한 비밀번호
-healthExpiringCards: 만료 예정 카드
-healthUnsecured: 안전하지 않은 HTTP
-healthFilterEmpty: 이 카테고리에 문제가 없습니다.
-healthAllClear: 모두 안전함
-healthAllClearDetail: 중복되거나 취약한 비밀번호, 만료 예정 카드 또는 안전하지 않은 웹사이트가 없습니다.
-reusedPasswords: 중복 사용된 비밀번호
-weakPasswords: 취약한 비밀번호
-unsecuredWebsites: 안전하지 않은 웹사이트
-healthLocalOnly: 이 기기에서만 검사됩니다. 서버로 아무것도 전송되지 않습니다.
-openItem: "{name} 열기"
-usedInItems: "{count, plural, other {#개 항목에서 사용}}"
-weakCommon: 흔한 비밀번호
-weakShort: "{count, plural, other {#자 미만}}"
-weakPattern: 주로 연속되거나 반복되는 문자
-weakOneClass: 한 가지 문자 유형만 사용
-weakGuessable: 추측하기 쉬움
-cardExpired: "{expiry} 만료됨"
-cardExpires: "{expiry} 만료 예정"
 
 # Backup and import
 
@@ -854,9 +831,6 @@ appearanceSystem: 시스템
 appearanceLight: 라이트
 appearanceDark: 다크
 hasPasskey: 패스키 있음
-duplicateLogins: 중복 로그인
-duplicateGroup: "{site} · {username} · {count, plural, other {#개 항목}}"
-duplicateGroupNoUsername: "{site} · 사용자 이름 없음 · {count, plural, other {#개 항목}}"
 itemsSelected: "{count, plural, other {#개 항목 선택됨}}"
 moveToFolderMenu: 폴더로 이동…
 moveToTrashMenu: 휴지통으로 이동…
@@ -879,11 +853,9 @@ bulkUnarchivedCount: "{count, plural, =0 {보관 해제된 항목 없음} other 
 bulkDeletedCount: "{count, plural, =0 {삭제된 항목 없음} other {#개 항목 영구 삭제됨}}"
 bulkMovedCount: "{count, plural, =0 {이동된 항목 없음} other {#개 항목 이동됨}}"
 vaultItems: 보관함 항목
-healthDuplicates: 중복
 bulkMoveStopped: 이동이 완료되지 않음
 bulkMoveMaybePartial: "{reason} 일부 항목은 이미 폴더에 있을 수 있습니다."
 expiredCard: 만료된 카드
-weakPassword: 취약한 비밀번호
 
 # NSGo catalogs
 

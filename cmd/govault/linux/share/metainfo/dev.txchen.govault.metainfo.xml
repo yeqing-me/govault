@@ -18,7 +18,6 @@
       <li>Logins with live verification codes, cards, identities, secure notes, SSH keys and attachments</li>
       <li>Two-step login with an authenticator app or email</li>
       <li>Organizations and shared collections</li>
-      <li>Vault Health: reused and weak passwords, expiring cards and unsecured websites, checked on your device</li>
       <li>Password and passphrase generator, encrypted backups and a reviewed import</li>
       <li>Copied secrets clear themselves from the clipboard, and the vault locks after inactivity</li>
     </ul>

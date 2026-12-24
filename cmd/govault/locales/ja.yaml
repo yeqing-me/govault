@@ -228,7 +228,6 @@ errorShareKeys: "アイテムまたは添付ファイルに個別の暗号鍵が
 errorCollectionChanged: "アイテムまたは所属コレクションが変更されました。同期して再試行してください。"
 tools: ツール
 generator: ジェネレーター
-vaultHealth: 保管庫の健全性
 archive: アーカイブ
 trash: ごみ箱
 settings: 設定
@@ -571,28 +570,6 @@ usernameNeedsEmail: メールアドレスを入力してください
 usernameNeedsDomain: キャッチオールのドメインを入力してください
 useUsername: このユーザー名を使用
 
-# Vault Health
-
-healthReused: 使い回し
-healthWeak: 弱いパスワード
-healthExpiringCards: 期限切れ間近のカード
-healthUnsecured: 安全でない HTTP
-healthFilterEmpty: このカテゴリーに問題はありません。
-healthAllClear: 問題ありません
-healthAllClearDetail: 使い回しや弱いパスワード、期限切れ間近のカード、安全でないウェブサイトはありません。
-reusedPasswords: 使い回されたパスワード
-weakPasswords: 弱いパスワード
-unsecuredWebsites: 安全でないウェブサイト
-healthLocalOnly: このデバイス上でのみチェックされます。サーバーには何も送信されません。
-openItem: "{name} を開く"
-usedInItems: "{count, plural, other {# 件のアイテムで使用}}"
-weakCommon: よくあるパスワード
-weakShort: "{count, plural, other {# 文字未満}}"
-weakPattern: 連続文字や繰り返しが多い
-weakOneClass: 1 種類の文字のみ使用
-weakGuessable: 推測されやすい
-cardExpired: "{expiry} に期限切れ"
-cardExpires: "{expiry} に期限切れ予定"
 
 # Backup and import
 
@@ -854,9 +831,6 @@ appearanceSystem: システム
 appearanceLight: ライト
 appearanceDark: ダーク
 hasPasskey: パスキーあり
-duplicateLogins: 重複したログイン
-duplicateGroup: "{site} · {username} · {count, plural, other {# 件}}"
-duplicateGroupNoUsername: "{site} · ユーザー名なし · {count, plural, other {# 件}}"
 itemsSelected: "{count, plural, other {# 件を選択中}}"
 moveToFolderMenu: フォルダーに移動…
 moveToTrashMenu: ごみ箱に移動…
@@ -879,11 +853,9 @@ bulkUnarchivedCount: "{count, plural, =0 {アーカイブ解除したアイテ�
 bulkDeletedCount: "{count, plural, =0 {削除したアイテムはありません} other {# 件を完全に削除しました}}"
 bulkMovedCount: "{count, plural, =0 {移動したアイテムはありません} other {# 件を移動しました}}"
 vaultItems: 保管庫のアイテム
-healthDuplicates: 重複
 bulkMoveStopped: 移動が完了しませんでした
 bulkMoveMaybePartial: "{reason} 一部のアイテムはすでにフォルダーに移動されている可能性があります。"
 expiredCard: 有効期限切れのカード
-weakPassword: 弱いパスワード
 
 # NSGo catalogs
 

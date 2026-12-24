@@ -11,7 +11,6 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/api"
-	"github.com/txchen/govault/internal/vaultcore/health"
 	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
@@ -133,7 +132,6 @@ func (m *AppModel) RefreshVaultData() {
 	m.Collections.Set(m.Core.Collections())
 	ciphers := m.Core.AllCiphers()
 	m.AllCounts.Set(countVaultItems(ciphers))
-	m.recomputeHealth(ciphers)
 	m.RefreshFilteredList()
 	m.vaultRev.Set(m.vaultRev.GetUntracked() + 1)
 
@@ -199,23 +197,6 @@ func countVaultItems(ciphers []*state.Cipher) VaultCounts {
 		}
 	}
 	return counts
-}
-
-func (m *AppModel) recomputeHealth(ciphers []*state.Cipher) {
-	for _, c := range ciphers {
-		c.HidePassword = m.PasswordHidden(c)
-	}
-	m.Health.Set(health.Analyze(ciphers, time.Now()))
-}
-
-func (m *AppModel) OpenHealthItem(cx *core.Scope, id string) {
-	m.GuardDirty(cx, func() {
-		cx.Batch(func() {
-			m.SearchQuery.Set("")
-			m.SetSidebarFilter(state.SearchFilter{Category: state.FilterAll})
-			m.SelectCipher(cx, id)
-		})
-	})
 }
 
 func (m *AppModel) RefreshFilteredList() {

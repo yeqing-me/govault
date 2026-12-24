@@ -228,7 +228,6 @@ errorShareKeys: "El elemento o uno de sus adjuntos no tiene una clave de cifrado
 errorCollectionChanged: "El elemento o sus colecciones han cambiado. Sincroniza e inténtalo de nuevo."
 tools: Herramientas
 generator: Generador
-vaultHealth: Salud de la caja
 archive: Archivo
 trash: Papelera
 settings: Ajustes
@@ -571,28 +570,6 @@ usernameNeedsEmail: Introduce una dirección de correo
 usernameNeedsDomain: Introduce tu dominio comodín
 useUsername: Usar nombre de usuario
 
-# Vault Health
-
-healthReused: Reutilizadas
-healthWeak: Débiles
-healthExpiringCards: Tarjetas por caducar
-healthUnsecured: HTTP inseguro
-healthFilterEmpty: No hay problemas en esta categoría.
-healthAllClear: Todo correcto
-healthAllClearDetail: No hay contraseñas reutilizadas o débiles, tarjetas por caducar ni sitios inseguros.
-reusedPasswords: Contraseñas reutilizadas
-weakPasswords: Contraseñas débiles
-unsecuredWebsites: Sitios web inseguros
-healthLocalOnly: Comprobado solo en este dispositivo. No se envía nada a ningún servidor.
-openItem: "Abrir {name}"
-usedInItems: "{count, plural, one {Usada en # elemento} other {Usada en # elementos}}"
-weakCommon: Contraseña común
-weakShort: "{count, plural, one {Menos de # carácter} other {Menos de # caracteres}}"
-weakPattern: Sobre todo una secuencia o caracteres repetidos
-weakOneClass: Usa un solo tipo de carácter
-weakGuessable: Fácil de adivinar
-cardExpired: "Caducada {expiry}"
-cardExpires: "Caduca {expiry}"
 
 # Backup and import
 
@@ -854,9 +831,6 @@ appearanceSystem: Sistema
 appearanceLight: Claro
 appearanceDark: Oscuro
 hasPasskey: Tiene clave de acceso
-duplicateLogins: Entradas duplicadas
-duplicateGroup: "{site} · {username} · {count, plural, one {# elemento} other {# elementos}}"
-duplicateGroupNoUsername: "{site} · Sin usuario · {count, plural, one {# elemento} other {# elementos}}"
 itemsSelected: "{count, plural, one {# elemento seleccionado} other {# elementos seleccionados}}"
 moveToFolderMenu: Mover a carpeta…
 moveToTrashMenu: Mover a la papelera…
@@ -879,11 +853,9 @@ bulkUnarchivedCount: "{count, plural, =0 {No se desarchivó nada} one {# element
 bulkDeletedCount: "{count, plural, =0 {No se eliminó nada} one {# elemento eliminado permanentemente} other {# elementos eliminados permanentemente}}"
 bulkMovedCount: "{count, plural, =0 {No se movió nada} one {# elemento movido} other {# elementos movidos}}"
 vaultItems: Elementos de la caja fuerte
-healthDuplicates: Duplicados
 bulkMoveStopped: El traslado no finalizó
 bulkMoveMaybePartial: "{reason} Algunos elementos pueden estar ya en la carpeta."
 expiredCard: Tarjeta caducada
-weakPassword: Contraseña débil
 
 # NSGo catalogs
 

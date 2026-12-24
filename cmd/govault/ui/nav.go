@@ -6,23 +6,11 @@ import (
 	"github.com/txchen/govault/internal/vaultcore/state"
 )
 
-type HealthCategory string
-
-const (
-	HealthAll        HealthCategory = ""
-	HealthReused     HealthCategory = "reused"
-	HealthWeak       HealthCategory = "weak"
-	HealthCards      HealthCategory = "cards"
-	HealthUnsecured  HealthCategory = "unsecured"
-	HealthDuplicates HealthCategory = "duplicates"
-)
-
 // NavState is one place the user visited, as Back and Forward restore it.
 type NavState struct {
-	Route        MainRoute
-	Filter       state.SearchFilter
-	SelectedID   string
-	HealthFilter HealthCategory
+	Route      MainRoute
+	Filter     state.SearchFilter
+	SelectedID string
 }
 
 const maxNavHistory = 100
@@ -43,7 +31,7 @@ func filterEqual(a, b state.SearchFilter) bool {
 }
 
 func (a NavState) equal(b NavState) bool {
-	return a.Route == b.Route && a.SelectedID == b.SelectedID && a.HealthFilter == b.HealthFilter && filterEqual(a.Filter, b.Filter)
+	return a.Route == b.Route && a.SelectedID == b.SelectedID && filterEqual(a.Filter, b.Filter)
 }
 
 func cloneFilter(f state.SearchFilter) state.SearchFilter {
@@ -56,15 +44,14 @@ func cloneFilter(f state.SearchFilter) state.SearchFilter {
 
 func (m *AppModel) navState() NavState {
 	return NavState{
-		Route:        m.Route.Get(),
-		Filter:       cloneFilter(m.SidebarFilter.Get()),
-		SelectedID:   m.SelectedID.Get(),
-		HealthFilter: m.HealthFilter.Get(),
+		Route:      m.Route.Get(),
+		Filter:     cloneFilter(m.SidebarFilter.Get()),
+		SelectedID: m.SelectedID.Get(),
 	}
 }
 
 // setupNavigation records every change of place in the unlocked vault. A
-// batch of changes, such as opening an item from Vault Health, is one step.
+// batch of changes is one step.
 func (m *AppModel) setupNavigation() {
 	m.Scope.Effect(func() {
 		cur := m.navState()
@@ -147,7 +134,6 @@ func (m *AppModel) navigate(cx *core.Scope, dir int) {
 				m.preSearchOffset = core.Point{}
 			}
 			m.SidebarFilter.Set(cloneFilter(target.Filter))
-			m.HealthFilter.Set(target.HealthFilter)
 			m.SetSearchQuery("")
 			m.SelectCipher(cx, target.SelectedID)
 			if target.Route == RouteVault && target.SelectedID != "" {

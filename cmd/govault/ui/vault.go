@@ -77,8 +77,6 @@ func UnlockedShellView(cx *core.Scope, m *AppModel) core.Node {
 						case RouteSettings:
 							// Keep mount-time preference reads out of the route selector.
 							return core.Func(func(cx *core.Scope) core.Node { return SettingsView(cx, m) })
-						case RouteHealth:
-							return HealthView(cx, m)
 						case RouteImport:
 							return ImportView(cx, m)
 						default:
@@ -98,8 +96,6 @@ func (m *AppModel) filterTitle() string {
 		return locales.Generator(cx)
 	case RouteSettings:
 		return locales.Settings(cx)
-	case RouteHealth:
-		return locales.VaultHealth(cx)
 	case RouteImport:
 		return locales.ImportTitle(cx)
 	}
@@ -300,8 +296,6 @@ func sidebarActiveKey(m *AppModel) string {
 	switch m.Route.Get() {
 	case RouteGenerator:
 		return "sidebar-generator"
-	case RouteHealth:
-		return "sidebar-health"
 	case RouteSettings:
 		return "sidebar-settings"
 	case RouteVault:
@@ -496,13 +490,6 @@ func sidebarView(cx *core.Scope, m *AppModel) core.Node {
 							testID: "sidebar-generator", label: locales.Generator(cx), glyph: lucide.WandSparkles, tint: 0x14a3b8,
 							active: func() bool { return m.Route.Get() == RouteGenerator },
 							press:  route(RouteGenerator),
-						}),
-						sidebarRow(m, motion, sidebarEntry{
-							testID: "sidebar-health", label: locales.VaultHealth(cx), glyph: lucide.HeartPulse, tint: 0xe5484d,
-							count:  func() int { return m.Health.Get().TotalIssues() },
-							badge:  true,
-							active: func() bool { return m.Route.Get() == RouteHealth },
-							press:  route(RouteHealth),
 						}),
 						sidebarRow(m, motion, sidebarEntry{
 							testID: "sidebar-archive", label: locales.Archive(cx), glyph: lucide.Archive, tint: 0x8e8e93,

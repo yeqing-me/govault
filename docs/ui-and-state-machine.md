@@ -79,7 +79,7 @@ GoVault runs as a desktop app with an optional menu bar icon (`desktop.SetShutdo
   - Bulk actions (two or more items selected)
 - `RouteGenerator` (standalone Password / Passphrase generator with quick copy)
 - `RouteSettings` (including account switching, security and backups)
-- `RouteHealth` and `RouteImport` (local health reports and import review)
+- `RouteImport` (import review)
 
 **Sync status orthogonal signal** (`SyncState`):
 - `SyncIdle` (shows `Last synced: 2m ago`)
@@ -270,7 +270,7 @@ type AppModel struct {
 	LockState *core.Signal[state.LockStatus]
 	SyncState *core.Signal[SyncStatus]
 	LastSync  *core.Signal[time.Time]
-	Route     *core.Signal[MainRoute] // Vault, Generator, Settings, Health or Import
+	Route     *core.Signal[MainRoute] // Vault, Generator, Settings or Import
 
 	// Vault navigation & virtualized list
 	SidebarFilter *core.Signal[state.SearchFilter]
@@ -296,7 +296,7 @@ type AppModel struct {
 
 **Concurrency & Resource Guarantees**:
 1. **No blocking on engine goroutine**: `Login`, `UnlockWithPassword`, `SyncNow`, `SaveCipher`, and `cx.Secrets().Get/Set` run in spawned goroutines and post results back with `cx.Post(...)`.
-2. **Search and counts**: The filtered list uses `Core.Search` and updates the keyed `FilteredItems` collection. Sidebar counts and Vault Health share one `AllCiphers()` snapshot; items in Trash are counted there even if they also have an archive date.
+2. **Search and counts**: The filtered list uses `Core.Search` and updates the keyed `FilteredItems` collection. Sidebar counts come from one `AllCiphers()` snapshot; items in Trash are counted there even if they also have an archive date.
 3. **TOTP ticker gating**: A single `TOTPController` watches `MainWin visible && ActiveCipher has TOTP`. Only while that predicate is `true` does a 1-second `time.Ticker` run; closing the window, switching to a non-TOTP cipher, or locking stops it.
 4. **Idle lock timer**: Reset on user input/window focus/vault actions; runs a single `time.AfterFunc` (zero periodic polling).
 

@@ -228,7 +228,6 @@ errorShareKeys: "У элемента или вложения нет отдель
 errorCollectionChanged: "Элемент или его коллекции изменились. Выполните синхронизацию и повторите попытку."
 tools: Инструменты
 generator: Генератор
-vaultHealth: Отчёты
 archive: Архив
 trash: Корзина
 settings: Настройки
@@ -571,28 +570,6 @@ usernameNeedsEmail: Введите адрес эл. почты
 usernameNeedsDomain: Введите домен catch-all
 useUsername: Использовать имя
 
-# Vault Health
-
-healthReused: Повторы
-healthWeak: Слабые
-healthExpiringCards: Истекающие карты
-healthUnsecured: Небезопасный HTTP
-healthFilterEmpty: В этой категории проблем нет.
-healthAllClear: Всё в порядке
-healthAllClearDetail: Нет повторяющихся или слабых паролей, истекающих карт и небезопасных сайтов.
-reusedPasswords: Повторяющиеся пароли
-weakPasswords: Слабые пароли
-unsecuredWebsites: Небезопасные сайты
-healthLocalOnly: Проверяется только на этом устройстве. Данные не отправляются на сервер.
-openItem: "Открыть {name}"
-usedInItems: "{count, plural, one {Используется в # элементе} few {Используется в # элементах} many {Используется в # элементах} other {Используется в # элементах}}"
-weakCommon: Распространённый пароль
-weakShort: "{count, plural, one {Короче # символа} few {Короче # символов} many {Короче # символов} other {Короче # символов}}"
-weakPattern: В основном последовательность или повторы
-weakOneClass: Только один тип символов
-weakGuessable: Легко угадать
-cardExpired: "Истекла {expiry}"
-cardExpires: "Истекает {expiry}"
 
 # Backup and import
 
@@ -854,9 +831,6 @@ appearanceSystem: Системная
 appearanceLight: Светлая
 appearanceDark: Тёмная
 hasPasskey: Есть Passkey
-duplicateLogins: Дубликаты логинов
-duplicateGroup: "{site} · {username} · {count, plural, one {# элемент} few {# элемента} many {# элементов} other {# элемента}}"
-duplicateGroupNoUsername: "{site} · Без имени пользователя · {count, plural, one {# элемент} few {# элемента} many {# элементов} other {# элемента}}"
 itemsSelected: "{count, plural, one {Выбран # элемент} few {Выбрано # элемента} many {Выбрано # элементов} other {Выбрано # элемента}}"
 moveToFolderMenu: В папку…
 moveToTrashMenu: В корзину…
@@ -879,11 +853,9 @@ bulkUnarchivedCount: "{count, plural, =0 {Ничего не разархивир
 bulkDeletedCount: "{count, plural, =0 {Ничего не удалено} one {# элемент удалён окончательно} few {# элемента удалены окончательно} many {# элементов удалены окончательно} other {# элемента удалены окончательно}}"
 bulkMovedCount: "{count, plural, =0 {Ничего не перемещено} one {# элемент перемещён} few {# элемента перемещены} many {# элементов перемещены} other {# элемента перемещены}}"
 vaultItems: Элементы хранилища
-healthDuplicates: Дубликаты
 bulkMoveStopped: Перемещение не завершено
 bulkMoveMaybePartial: "{reason} Часть элементов уже может находиться в папке."
 expiredCard: Срок действия карты истёк
-weakPassword: Слабый пароль
 
 # NSGo catalogs
 

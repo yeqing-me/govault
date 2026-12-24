@@ -228,7 +228,6 @@ errorShareKeys: "此项目或某个附件缺少独立的加密密钥，无法连
 errorCollectionChanged: "项目或其所属集合已更改。请同步后重试。"
 tools: 工具
 generator: 生成器
-vaultHealth: 密码库健康
 archive: 归档
 trash: 回收站
 settings: 设置
@@ -571,28 +570,6 @@ usernameNeedsEmail: 请输入电子邮箱地址
 usernameNeedsDomain: 请输入全收邮箱的域名
 useUsername: 使用此用户名
 
-# Vault Health
-
-healthReused: 重复使用
-healthWeak: 弱密码
-healthExpiringCards: 即将过期的支付卡
-healthUnsecured: 不安全的 HTTP
-healthFilterEmpty: 此类别中没有问题。
-healthAllClear: 一切正常
-healthAllClearDetail: 没有重复使用或较弱的密码、即将过期的支付卡或不安全的网站。
-reusedPasswords: 重复使用的密码
-weakPasswords: 弱密码
-unsecuredWebsites: 不安全的网站
-healthLocalOnly: 仅在此设备上检查，不会向服务器发送任何数据。
-openItem: "打开 {name}"
-usedInItems: "{count, plural, other {用于 # 个项目}}"
-weakCommon: 常见密码
-weakShort: "{count, plural, other {少于 # 个字符}}"
-weakPattern: 主要为连续或重复字符
-weakOneClass: 仅使用一种字符类型
-weakGuessable: 容易被猜到
-cardExpired: "已于 {expiry} 过期"
-cardExpires: "将于 {expiry} 过期"
 
 # Backup and import
 
@@ -854,9 +831,6 @@ appearanceSystem: 跟随系统
 appearanceLight: 浅色
 appearanceDark: 深色
 hasPasskey: 包含通行密钥
-duplicateLogins: 重复登录
-duplicateGroup: "{site} · {username} · {count, plural, other {# 个项目}}"
-duplicateGroupNoUsername: "{site} · 无用户名 · {count, plural, other {# 个项目}}"
 itemsSelected: "{count, plural, other {已选择 # 个项目}}"
 moveToFolderMenu: 移到文件夹…
 moveToTrashMenu: 移到回收站…
@@ -879,8 +853,6 @@ bulkUnarchivedCount: "{count, plural, =0 {未取消归档任何项目} other {�
 bulkDeletedCount: "{count, plural, =0 {未删除任何项目} other {已永久删除 # 个项目}}"
 bulkMovedCount: "{count, plural, =0 {未移动任何项目} other {已移动 # 个项目}}"
 vaultItems: 密码库项目
-healthDuplicates: 重复项
 bulkMoveStopped: 移动未完成
 bulkMoveMaybePartial: "{reason} 部分项目可能已在文件夹中。"
 expiredCard: 卡片已过期
-weakPassword: 弱密码

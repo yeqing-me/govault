@@ -146,7 +146,7 @@ func host(s string) string {
 }
 
 // parseURI, hostname and domain read login URIs as the URI match rules
-// do, shared with Vault Health.
+// do.
 var (
 	parseURI = uri.Parse
 	hostname = uri.Hostname
