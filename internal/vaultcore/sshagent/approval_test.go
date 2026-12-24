@@ -3,7 +3,6 @@ package sshagent
 import (
 	"context"
 	"net"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -68,7 +67,7 @@ func TestRememberedApprovalScopes(t *testing.T) {
 		{name: "application", scope: ApprovalApplication, subjects: []callerSubject{app, process}, newSecond: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "a.sock")
+			path := testAgentPath(t)
 			connIndex := 0
 			oldCapture := captureConnCaller
 			captureConnCaller = func(net.Conn) callerTracker {
@@ -95,12 +94,7 @@ func TestRememberedApprovalScopes(t *testing.T) {
 			srv.SetKeys([]Key{{PrivateKey: key.PrivateKey, Comment: "Deploy"}}, false)
 
 			dial := func() agent.ExtendedAgent {
-				conn, err := net.Dial("unix", path)
-				if err != nil {
-					t.Fatal(err)
-				}
-				t.Cleanup(func() { _ = conn.Close() })
-				return agent.NewClient(conn)
+				return agent.NewClient(dialTestAgent(t, path))
 			}
 			sign := func(client agent.ExtendedAgent) error {
 				keys, err := client.List()
@@ -160,7 +154,7 @@ func TestApprovalInvalidatedOnLockAndScopeChange(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(t.TempDir(), "a.sock")
+	path := testAgentPath(t)
 	prompts := 0
 	srv, err := Listen(path, func(context.Context, SignRequest) ApprovalDecision {
 		prompts++
@@ -171,11 +165,7 @@ func TestApprovalInvalidatedOnLockAndScopeChange(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = srv.Close() })
 	srv.SetKeys([]Key{{PrivateKey: key.PrivateKey}}, false)
-	conn, err := net.Dial("unix", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.Close()
+	conn := dialTestAgent(t, path)
 	client := agent.NewClient(conn)
 	keys, err := client.List()
 	if err != nil {
@@ -239,7 +229,7 @@ func TestSignRequestCarriesCallerInfo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(t.TempDir(), "a.sock")
+	path := testAgentPath(t)
 	oldCapture := captureConnCaller
 	captureConnCaller = func(net.Conn) callerTracker {
 		return &fakeCallerTracker{
@@ -260,11 +250,7 @@ func TestSignRequestCarriesCallerInfo(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = srv.Close() })
 	srv.SetKeys([]Key{{PrivateKey: key.PrivateKey, Comment: "Deploy"}}, false)
-	conn, err := net.Dial("unix", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.Close()
+	conn := dialTestAgent(t, path)
 	client := agent.NewClient(conn)
 	keys, err := client.List()
 	if err != nil {

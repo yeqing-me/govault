@@ -23,12 +23,6 @@ func TestWindowsNamedPipeOwnerOnlyAndInUse(t *testing.T) {
 	if _, err := listen(path); !errors.Is(err, ErrInUse) {
 		t.Fatalf("second listen error = %v, want ErrInUse", err)
 	}
-	timeout := 2 * time.Second
-	client, err := winio.DialPipe(path, &timeout)
-	if err != nil {
-		t.Fatalf("dial pipe: %v", err)
-	}
-	defer client.Close()
 	accepted := make(chan error, 1)
 	go func() {
 		conn, err := ln.Accept()
@@ -37,6 +31,12 @@ func TestWindowsNamedPipeOwnerOnlyAndInUse(t *testing.T) {
 		}
 		accepted <- err
 	}()
+	timeout := 2 * time.Second
+	client, err := winio.DialPipe(path, &timeout)
+	if err != nil {
+		t.Fatalf("dial pipe: %v", err)
+	}
+	defer client.Close()
 	select {
 	case err := <-accepted:
 		if err != nil {
