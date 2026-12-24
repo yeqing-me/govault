@@ -21,8 +21,9 @@ jobs:
       - name: Build Windows x64
         shell: pwsh
         run: |
-          go tool nsgo build -target windows_x64 -installers=false -output dist ./cmd/govault
-          $built = Get-ChildItem dist -Recurse -Filter 'GoVault.exe' | Select-Object -First 1
+          $out = Join-Path $env:GITHUB_WORKSPACE 'dist'
+          go tool nsgo build -target windows_x64 -installers=false -output $out ./cmd/govault
+          $built = Get-ChildItem $out -Recurse -Filter 'GoVault.exe' | Select-Object -First 1
           if (-not $built) { throw "GoVault.exe was not built" }
           Copy-Item $built.FullName govault.exe
       - name: Open Settings and repaint the demo window
