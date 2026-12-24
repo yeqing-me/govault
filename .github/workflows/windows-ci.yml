@@ -18,8 +18,12 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go test -count=1 ./...
-      - run: go build -ldflags=-H=windowsgui -o govault.exe ./cmd/govault
-        env:
-          CGO_ENABLED: '0'
+      - name: Build Windows x64
+        shell: pwsh
+        run: |
+          go tool nsgo build -target windows_x64 -installers=false -output dist ./cmd/govault
+          $built = Get-ChildItem dist -Recurse -Filter 'GoVault.exe' | Select-Object -First 1
+          if (-not $built) { throw "GoVault.exe was not built" }
+          Copy-Item $built.FullName govault.exe
       - name: Open Settings and repaint the demo window
         run: ./scripts/windows-smoke.ps1

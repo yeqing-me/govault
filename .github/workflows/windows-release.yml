@@ -22,26 +22,19 @@ jobs:
           go-version-file: go.mod
       - name: Build Windows x64
         shell: pwsh
-        env:
-          CGO_ENABLED: '0'
-          GOOS: windows
-          GOARCH: amd64
         run: |
           $tag = $env:GITHUB_REF_NAME
           $version = $tag -replace '^v', ''
-          $ldflags = @(
-            '-H=windowsgui'
-            '-s'
-            '-w'
-            '-X github.com/nsgo-dev/nsgo/core.appName=GoVault'
-            '-X github.com/nsgo-dev/nsgo/core.appID=dev.txchen.govault'
-            "-X github.com/nsgo-dev/nsgo/core.appVersion=$version"
-            "-X github.com/nsgo-dev/nsgo/core.appBuild=$version"
-            '-X github.com/nsgo-dev/nsgo/core.appRelease=1'
-          ) -join ' '
+          $manifest = 'cmd/govault/nsgo.yaml'
+          $text = [System.IO.File]::ReadAllText($manifest) -replace '(?m)^version:.*$', "version: $version"
+          [System.IO.File]::WriteAllText($manifest, $text, [System.Text.UTF8Encoding]::new($false))
+          $out = Join-Path $env:RUNNER_TEMP 'nsgo-build'
+          go tool nsgo build -target windows_x64 -installers=false -output $out ./cmd/govault
+          $built = Get-ChildItem $out -Recurse -Filter 'GoVault.exe' | Select-Object -First 1
+          if (-not $built) { throw "GoVault.exe was not built" }
           New-Item -ItemType Directory -Force dist | Out-Null
           $exe = "dist/govault-$version-windows-x64.exe"
-          go build -ldflags $ldflags -o $exe ./cmd/govault
+          Copy-Item $built.FullName $exe
           "exe=$exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Create GitHub Release
         shell: pwsh

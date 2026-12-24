@@ -72,8 +72,7 @@ irm https://github.com/txchen/govault/releases/latest/download/install.ps1 | iex
 ```sh
 git clone https://github.com/txchen/govault && cd govault
 go run ./cmd/govault --demo        # 内置示例密码库, 使用独立设置, 无需服务器
-CGO_ENABLED=0 go build ./cmd/govault
-go tool nsgo build -target macos_arm64 ./cmd/govault   # macOS 应用包
+go tool nsgo build -target windows_x64 ./cmd/govault   # Windows 应用包
 ```
 
 ## 功能
