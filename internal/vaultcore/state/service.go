@@ -179,7 +179,10 @@ func (s *Service) allCiphersLocked() []*Cipher {
 	}
 	out := make([]*Cipher, 0, len(s.ciphers))
 	for _, c := range s.ciphers {
-		cp := cloneCipher(c)
+		cp, err := s.decryptStoredCipherLocked(c)
+		if err != nil {
+			continue
+		}
 		cp.HidePassword = s.effectiveHidePasswordLocked(c)
 		cp.ReadOnly = s.effectiveReadOnlyLocked(c)
 		if cp.HidePassword {

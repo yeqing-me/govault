@@ -146,6 +146,9 @@ type Cipher struct {
 	// proven to be ciphertext under that key, which a save under another
 	// key may drop (see keepSealed). It holds no key material.
 	ProvenSealed map[string]bool
+	// lazy marks an item kept in its compact searchable form, with its
+	// encrypted source for detail fields decrypted on demand.
+	lazy *lazyCipher
 }
 
 type Login struct {

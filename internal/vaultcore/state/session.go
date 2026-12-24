@@ -251,7 +251,7 @@ func (o *op) editableCipher(id string) (*Cipher, error) {
 	if o.s.effectiveReadOnlyLocked(c) {
 		return nil, ErrReadOnlyCipher
 	}
-	return cloneCipher(c), nil
+	return o.s.decryptStoredCipherLocked(c)
 }
 
 // effectiveReadOnlyLocked reports whether c is read-only for the item itself

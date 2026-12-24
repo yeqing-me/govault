@@ -55,7 +55,7 @@ func (s *Service) unlockSnapshot(userKey *crypto.SymmetricKey, gen uint64, snap 
 		return err
 	}
 
-	data, err := decryptSyncResponse(&syncResp, ownedKey)
+	data, err := decryptSyncResponseLazy(&syncResp, snap.RawSyncJSON, ownedKey)
 	if err != nil {
 		ownedKey.Zero()
 		return err

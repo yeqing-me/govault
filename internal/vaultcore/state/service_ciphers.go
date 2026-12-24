@@ -2,6 +2,7 @@ package state
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -119,8 +120,13 @@ func (o *op) commitCipher(decrypted *Cipher, enc *api.EncryptedCipher, policy sn
 	if stored.CollectionIDs == nil {
 		stored.CollectionIDs = append([]string(nil), decrypted.CollectionIDs...)
 	}
-	err := o.updateSnapshot(policy, replaceSnapshotCipher(&stored), func() {
-		o.s.ciphers[decrypted.ID] = decrypted
+	raw, err := json.Marshal(&stored)
+	if err != nil {
+		return nil, err
+	}
+	light := lightenCipher(decrypted, raw)
+	err = o.updateSnapshot(policy, replaceSnapshotCipher(&stored), func() {
+		o.s.ciphers[decrypted.ID] = light
 		if enc.ReportsArchive() {
 			o.s.archiveKnown, o.s.archiveAbsent = true, false
 		}

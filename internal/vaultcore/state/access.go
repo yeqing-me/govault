@@ -47,7 +47,10 @@ func (s *Service) CipherForWrite(id string) (*Cipher, error) {
 	if !ok {
 		return nil, ErrCipherNotFound
 	}
-	cp := cloneCipher(c)
+	cp, err := s.decryptStoredCipherLocked(c)
+	if err != nil {
+		return nil, err
+	}
 	cp.ReadOnly, cp.HidePassword = s.effectiveAccessLocked(c)
 	return cp, nil
 }

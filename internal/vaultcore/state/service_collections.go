@@ -68,7 +68,8 @@ func (o *op) collectionSource(id string, personal bool) (*Cipher, error) {
 		}
 		return nil, ErrNotOrganizationItem
 	}
-	if err := s.collectionSourceLocked(c); err != nil {
+	full, err := s.collectionSourceFullLocked(c)
+	if err != nil {
 		return nil, err
 	}
 	if gen, busy := s.collectionWrites[id]; busy && gen == o.gen {
@@ -78,7 +79,7 @@ func (o *op) collectionSource(id string, personal bool) (*Cipher, error) {
 		s.collectionWrites = make(map[string]uint64)
 	}
 	s.collectionWrites[id] = o.gen
-	return cloneCipher(c), nil
+	return cloneCipher(full), nil
 }
 
 func (o *op) endCollectionWrite(id string) {
@@ -249,7 +250,9 @@ func (o *op) commitOrganizationCipher(c *Cipher, enc *api.EncryptedCipher, key *
 		return out, &LocalCopyError{Cipher: cloneCipher(out), Err: err}
 	}
 	if synced := o.s.ciphers[id]; synced != nil {
-		return cloneCipher(synced), nil
+		if full, err := o.s.decryptStoredCipherLocked(synced); err == nil {
+			return full, nil
+		}
 	}
 	return cloneCipher(out), nil
 }

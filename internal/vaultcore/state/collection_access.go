@@ -101,35 +101,53 @@ func (s *Service) sameWritableLinksLocked(orgID string, a, b []string) bool {
 func (s *Service) CheckCollectionSource(id string) error {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.collectionSourceLocked(s.ciphers[id])
+	_, err := s.collectionSourceFullLocked(s.ciphers[id])
+	return err
 }
 
 func (s *Service) collectionSourceLocked(c *Cipher) error {
+	_, err := s.collectionSourceFullLocked(c)
+	return err
+}
+
+// collectionSourceFullLocked checks c as a collection source and returns its
+// full decrypted copy for callers that need to write it.
+func (s *Service) collectionSourceFullLocked(c *Cipher) (*Cipher, error) {
 	if err := s.collectionAccessLocked(); err != nil {
-		return err
+		return nil, err
 	}
 	switch {
 	case c == nil:
-		return ErrCipherNotFound
+		return nil, ErrCipherNotFound
 	case c.DeletedDate != nil:
-		return ErrCipherInTrash
+		return nil, ErrCipherInTrash
 	case !c.hasCipherBody():
-		return ErrInvalidCipherBody
+		return nil, ErrInvalidCipherBody
 	}
 	readOnly, hidden := s.effectiveAccessLocked(c)
 	if hidden {
-		return ErrHiddenByOrganization
+		return nil, ErrHiddenByOrganization
 	}
 	if readOnly {
-		return ErrReadOnlyCipher
+		return nil, ErrReadOnlyCipher
+	}
+	full := c
+	if c.lazy != nil {
+		var err error
+		if full, err = s.decryptStoredCipherLocked(c); err != nil {
+			return nil, err
+		}
 	}
 	if sameOrg(c.OrganizationID, nil) {
-		return c.checkShare()
+		if err := full.checkShare(); err != nil {
+			return nil, err
+		}
+		return full, nil
 	}
 	if s.orgKeys[*c.OrganizationID] == nil {
-		return ErrOrganizationKeyMissing
+		return nil, ErrOrganizationKeyMissing
 	}
-	return nil
+	return full, nil
 }
 
 func (c *Cipher) hasCipherBody() bool {

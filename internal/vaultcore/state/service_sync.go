@@ -112,7 +112,7 @@ func (o *op) commitSync(raw []byte, resp *api.SyncResponse, revDate time.Time) e
 	updated.LastSyncAt = time.Now().UTC()
 	updated.RawSyncJSON = raw
 	// Retire the old enrollment even if the rotated vault no longer decrypts.
-	data, err := decryptSyncResponse(resp, o.userKey)
+	data, err := decryptSyncResponseLazy(resp, raw, o.userKey)
 	if err != nil {
 		return err
 	}
@@ -324,6 +324,36 @@ func unwrapOrgKeys(p *api.Profile, userKey *crypto.SymmetricKey) map[string]*cry
 }
 
 func decryptSyncResponse(resp *api.SyncResponse, userKey *crypto.SymmetricKey) (*vaultData, error) {
+	return decryptSyncResponseUsing(resp, userKey, func(_ int, enc *api.EncryptedCipher, key *crypto.SymmetricKey) (*Cipher, error) {
+		return decryptCipher(enc, key)
+	})
+}
+
+// decryptSyncResponseLazy decrypts the summary/search fields of each item and
+// keeps each encrypted item's raw JSON for detail fields, which are decrypted
+// on demand. rawSync is the same response bytes resp was parsed from.
+func decryptSyncResponseLazy(resp *api.SyncResponse, rawSync []byte, userKey *crypto.SymmetricKey) (*vaultData, error) {
+	raws, err := cipherRawSlices(rawSync)
+	if err != nil || len(raws) != len(resp.Ciphers) {
+		raws = nil
+	}
+	return decryptSyncResponseUsing(resp, userKey, func(i int, enc *api.EncryptedCipher, key *crypto.SymmetricKey) (*Cipher, error) {
+		raw := json.RawMessage(nil)
+		if i < len(raws) {
+			raw = raws[i]
+		}
+		if len(raw) == 0 {
+			var err error
+			raw, err = json.Marshal(enc)
+			if err != nil {
+				return nil, err
+			}
+		}
+		return decryptCipherLight(enc, key, raw)
+	})
+}
+
+func decryptSyncResponseUsing(resp *api.SyncResponse, userKey *crypto.SymmetricKey, decrypt func(int, *api.EncryptedCipher, *crypto.SymmetricKey) (*Cipher, error)) (*vaultData, error) {
 	d := &vaultData{
 		ciphers:     make(map[string]*Cipher, len(resp.Ciphers)),
 		folders:     make(map[string]Folder, len(resp.Folders)),
@@ -349,7 +379,7 @@ func decryptSyncResponse(resp *api.SyncResponse, userKey *crypto.SymmetricKey) (
 				continue
 			}
 		}
-		c, err := decryptCipher(enc, key)
+		c, err := decrypt(i, enc, key)
 		if err != nil {
 			if isOrg {
 				continue
@@ -443,7 +473,7 @@ func (o *op) updateSnapshot(policy snapshotPolicy, edit func(resp *api.SyncRespo
 	if policy == requireUnchanged && seq != o.seq {
 		return errSnapshotMoved
 	}
-	updated, diskErr := o.writeSnapshot(snap, edit)
+	updated, raws, diskErr := o.writeSnapshot(snap, edit)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !o.currentLocked() {
@@ -456,29 +486,47 @@ func (o *op) updateSnapshot(policy snapshotPolicy, edit func(resp *api.SyncRespo
 	if apply != nil {
 		apply()
 	}
+	s.reindexLazyLocked(raws)
 	if diskErr != nil {
 		return &LocalCopyError{Err: diskErr}
 	}
 	return nil
 }
 
-func (o *op) writeSnapshot(snap *store.Snapshot, edit func(resp *api.SyncResponse)) (*store.Snapshot, error) {
+// reindexLazyLocked moves every lazy item to the raw ciphers of the new
+// snapshot, so old snapshot bytes can be garbage collected. The caller holds
+// s.mu.
+func (s *Service) reindexLazyLocked(raws map[string]json.RawMessage) {
+	if len(raws) == 0 {
+		return
+	}
+	for id, c := range s.ciphers {
+		if c.lazy == nil {
+			continue
+		}
+		if raw, ok := raws[id]; ok {
+			c.lazy.raw = raw
+		}
+	}
+}
+
+func (o *op) writeSnapshot(snap *store.Snapshot, edit func(resp *api.SyncResponse)) (*store.Snapshot, map[string]json.RawMessage, error) {
 	if snap == nil {
-		return nil, ErrLoggedOut
+		return nil, nil, ErrLoggedOut
 	}
 	var resp api.SyncResponse
 	if err := json.Unmarshal(snap.RawSyncJSON, &resp); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	edit(&resp)
 	raw, err := json.Marshal(resp)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	updated := *snap
 	updated.RawSyncJSON = raw
 	if err := o.s.cfg.Store.SaveSnapshot(&updated); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return &updated, nil
+	return &updated, cipherRawMap(raw, resp.Ciphers), nil
 }

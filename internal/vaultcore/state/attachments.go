@@ -205,10 +205,13 @@ func (o *op) lookupAttachment(cipherID, attachmentID string, modify bool) (*Ciph
 	if !modify && o.s.effectiveHidePasswordLocked(c) {
 		return nil, Attachment{}, ErrHiddenByOrganization
 	}
-	for _, a := range c.Attachments {
+	full, err := o.s.decryptStoredCipherLocked(c)
+	if err != nil {
+		return nil, Attachment{}, err
+	}
+	for _, a := range full.Attachments {
 		if a.ID == attachmentID {
-			cp := cloneCipher(c)
-			return cp, a, nil
+			return full, a, nil
 		}
 	}
 	return nil, Attachment{}, ErrAttachmentNotFound

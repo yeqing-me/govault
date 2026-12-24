@@ -682,6 +682,10 @@ func cloneCipher(c *Cipher) *Cipher {
 		return nil
 	}
 	cp := *c
+	if c.lazy != nil {
+		lc := *c.lazy
+		cp.lazy = &lc
+	}
 	cp.FolderID = cloneStringPtr(c.FolderID)
 	cp.OrganizationID = cloneStringPtr(c.OrganizationID)
 	cp.Key = cloneStringPtr(c.Key)
@@ -787,8 +791,13 @@ func summarizeCipher(c *Cipher) CipherSummary {
 	case api.CipherTypeLogin:
 		if c.Login != nil {
 			subtitle = c.Login.Username
-			hasTOTP = strings.TrimSpace(c.Login.TOTP) != ""
-			hasPasskey = len(c.Login.Fido2Credentials) > 0
+			if c.lazy != nil {
+				hasTOTP = c.lazy.hasTOTP
+				hasPasskey = c.lazy.hasPasskey
+			} else {
+				hasTOTP = strings.TrimSpace(c.Login.TOTP) != ""
+				hasPasskey = len(c.Login.Fido2Credentials) > 0
+			}
 			if len(c.Login.URIs) > 0 {
 				uris = make([]string, 0, len(c.Login.URIs))
 				for _, u := range c.Login.URIs {

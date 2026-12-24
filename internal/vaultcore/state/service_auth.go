@@ -63,7 +63,7 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) error {
 		return err
 	}
 
-	data, err := decryptSyncResponse(syncResp, userKey)
+	data, err := decryptSyncResponseLazy(syncResp, rawSync, userKey)
 	if err != nil {
 		userKey.Zero()
 		return err
@@ -151,6 +151,7 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) error {
 
 	s.notifyStatus(StatusUnlocked, gen)
 	s.notifyUpdated()
+	releaseFreeMemory()
 	return nil
 }
 
