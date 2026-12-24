@@ -289,6 +289,19 @@ func (s *Service) AllCiphers() []*state.Cipher {
 	return out
 }
 
+func (s *Service) VaultCounts() state.VaultCounts {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	var counts state.VaultCounts
+	if s.status != state.StatusUnlocked {
+		return counts
+	}
+	for _, c := range s.ciphers {
+		counts.Add(c)
+	}
+	return counts
+}
+
 func (s *Service) GetCipher(id string) (*state.Cipher, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

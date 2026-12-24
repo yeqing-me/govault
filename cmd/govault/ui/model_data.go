@@ -28,23 +28,7 @@ const (
 
 var scheduleSyncRetry = func(retry func()) { time.AfterFunc(2*time.Second, retry) }
 
-type VaultCounts struct {
-	All            int
-	Favorites      int
-	Trash          int
-	Archive        int
-	NoFolder       int
-	Login          int
-	Card           int
-	Identity       int
-	SecureNote     int
-	SSHKey         int
-	BankAccount    int
-	DriversLicense int
-	Passport       int
-	ByFolder       map[string]int
-	ByCollection   map[string]int
-}
+type VaultCounts = state.VaultCounts
 
 func (m *AppModel) SyncNow(silent bool) {
 	m.syncNow(silent, true)
@@ -130,8 +114,7 @@ func (m *AppModel) RefreshVaultData() {
 	m.Folders.Set(m.Core.Folders())
 	m.Organizations.Set(m.Core.Organizations())
 	m.Collections.Set(m.Core.Collections())
-	ciphers := m.Core.AllCiphers()
-	m.AllCounts.Set(countVaultItems(ciphers))
+	m.AllCounts.Set(m.Core.VaultCounts())
 	m.RefreshFilteredList()
 	m.vaultRev.Set(m.vaultRev.GetUntracked() + 1)
 
@@ -148,55 +131,6 @@ func (m *AppModel) RefreshVaultData() {
 			m.ActiveCipher.Set(nil)
 		}
 	}
-}
-
-func countVaultItems(ciphers []*state.Cipher) VaultCounts {
-	counts := VaultCounts{
-		ByFolder:     make(map[string]int),
-		ByCollection: make(map[string]int),
-	}
-	for _, item := range ciphers {
-		// Trash takes precedence over Archive, as in state.matchesFilter.
-		if item.DeletedDate != nil {
-			counts.Trash++
-			continue
-		}
-		if item.ArchivedDate != nil {
-			counts.Archive++
-			continue
-		}
-		counts.All++
-		for _, id := range item.CollectionIDs {
-			counts.ByCollection[id]++
-		}
-		if item.Favorite {
-			counts.Favorites++
-		}
-		if item.FolderID == nil || *item.FolderID == "" {
-			counts.NoFolder++
-		} else {
-			counts.ByFolder[*item.FolderID]++
-		}
-		switch item.Type {
-		case api.CipherTypeLogin:
-			counts.Login++
-		case api.CipherTypeCard:
-			counts.Card++
-		case api.CipherTypeIdentity:
-			counts.Identity++
-		case api.CipherTypeSecureNote:
-			counts.SecureNote++
-		case api.CipherTypeSSHKey:
-			counts.SSHKey++
-		case api.CipherTypeBankAccount:
-			counts.BankAccount++
-		case api.CipherTypeDriversLicense:
-			counts.DriversLicense++
-		case api.CipherTypePassport:
-			counts.Passport++
-		}
-	}
-	return counts
 }
 
 func (m *AppModel) RefreshFilteredList() {

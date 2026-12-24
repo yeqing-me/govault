@@ -15,6 +15,18 @@ type scoredSummary struct {
 // treats as the detail view does: nothing it hides can be found.
 func searchCiphers(ciphers map[string]*Cipher, query string, filter SearchFilter, hidden func(*Cipher) bool) []CipherSummary {
 	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		out := make([]CipherSummary, 0, len(ciphers))
+		for _, c := range ciphers {
+			if matchesFilter(c, filter) {
+				out = append(out, summarizeCipher(c))
+			}
+		}
+		slices.SortFunc(out, func(a, b CipherSummary) int {
+			return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+		})
+		return out
+	}
 	var matches []scoredSummary
 
 	for _, c := range ciphers {
@@ -22,10 +34,6 @@ func searchCiphers(ciphers map[string]*Cipher, query string, filter SearchFilter
 			continue
 		}
 		summary := summarizeCipher(c)
-		if q == "" {
-			matches = append(matches, scoredSummary{summary: summary, score: 0})
-			continue
-		}
 		if score, ok := scoreCipher(c, summary, q, hidden(c)); ok {
 			matches = append(matches, scoredSummary{summary: summary, score: score})
 		}

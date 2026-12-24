@@ -1067,3 +1067,18 @@ func (m *mockVaultService) AllCiphers() []*state.Cipher {
 	}
 	return out
 }
+
+func (m *mockVaultService) VaultCounts() state.VaultCounts {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	var counts state.VaultCounts
+	if m.status != state.StatusUnlocked {
+		return counts
+	}
+	for _, id := range m.order {
+		if c := m.ciphers[id]; c != nil {
+			counts.Add(c)
+		}
+	}
+	return counts
+}

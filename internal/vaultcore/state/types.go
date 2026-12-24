@@ -381,6 +381,7 @@ type VaultService interface {
 	Search(query string, filter SearchFilter) []CipherSummary
 	GetCipher(id string) (*Cipher, error)
 	AllCiphers() []*Cipher
+	VaultCounts() VaultCounts
 	SaveCipher(ctx context.Context, c *Cipher) (*Cipher, error)
 	SoftDeleteCipher(ctx context.Context, id string) error
 	RestoreCipher(ctx context.Context, id string) error

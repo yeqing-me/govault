@@ -789,8 +789,11 @@ func summarizeCipher(c *Cipher) CipherSummary {
 			subtitle = c.Login.Username
 			hasTOTP = strings.TrimSpace(c.Login.TOTP) != ""
 			hasPasskey = len(c.Login.Fido2Credentials) > 0
-			for _, u := range c.Login.URIs {
-				uris = append(uris, u.URI)
+			if len(c.Login.URIs) > 0 {
+				uris = make([]string, 0, len(c.Login.URIs))
+				for _, u := range c.Login.URIs {
+					uris = append(uris, u.URI)
+				}
 			}
 		}
 	case api.CipherTypeCard:
