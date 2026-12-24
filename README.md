@@ -8,6 +8,8 @@
   轻巧快速的原生桌面客户端, 支持 <a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a> 和兼容 Bitwarden 的服务器.
 </p>
 
+<p align="center">此维护分支仅适配 Windows.</p>
+
 <p align="center">
   <a href="https://github.com/txchen/govault/releases/latest"><img src="https://img.shields.io/github/v/release/txchen/govault?label=release" alt="最新版本"></a>
   <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/txchen/govault" alt="Go 版本"></a>
