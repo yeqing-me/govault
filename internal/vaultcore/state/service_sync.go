@@ -74,6 +74,7 @@ func (s *Service) syncOnce(ctx context.Context, force bool) (err error) {
 		return err
 	}
 	s.notifyUpdated()
+	releaseFreeMemory()
 	return nil
 }
 

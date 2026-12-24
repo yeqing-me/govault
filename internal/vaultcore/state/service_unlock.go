@@ -102,6 +102,7 @@ func (s *Service) unlockSnapshot(userKey *crypto.SymmetricKey, gen uint64, snap 
 
 	s.notifyStatus(StatusUnlocked, gen)
 	s.notifyUpdated()
+	releaseFreeMemory()
 	return nil
 }
 
