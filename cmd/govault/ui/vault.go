@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
@@ -261,6 +262,7 @@ func topToolbar(cx *core.Scope, m *AppModel) core.Node {
 }
 
 type sidebarEntry struct {
+	key    string
 	testID string
 	label  string
 	glyph  func() *core.SVG
@@ -272,7 +274,110 @@ type sidebarEntry struct {
 	drop   *dropTarget
 }
 
+type sidebarMotion struct {
+	refs map[string]*core.Ref
+}
+
+func newSidebarMotion() *sidebarMotion {
+	return &sidebarMotion{refs: map[string]*core.Ref{}}
+}
+
+func (s *sidebarMotion) ref(key string) *core.Ref {
+	if r := s.refs[key]; r != nil {
+		return r
+	}
+	r := new(core.Ref)
+	s.refs[key] = r
+	return r
+}
+
+// sidebarSelectionSlide is how the selected row's highlight travels to
+// another row, like a tab list's indicator.
+var sidebarSelectionSlide = core.LayoutTransition{Curve: core.LayoutSpring, Response: 280 * time.Millisecond, DampingRatio: 0.85}
+
+// sidebarActiveKey names the row the sidebar selection indicator follows.
+func sidebarActiveKey(m *AppModel) string {
+	switch m.Route.Get() {
+	case RouteGenerator:
+		return "sidebar-generator"
+	case RouteHealth:
+		return "sidebar-health"
+	case RouteSettings:
+		return "sidebar-settings"
+	case RouteVault:
+	default:
+		return ""
+	}
+	f := m.SidebarFilter.Get()
+	if f.Type != nil {
+		switch *f.Type {
+		case api.CipherTypeLogin:
+			return "sidebar-type-login"
+		case api.CipherTypeCard:
+			return "sidebar-type-card"
+		case api.CipherTypeIdentity:
+			return "sidebar-type-identity"
+		case api.CipherTypeSecureNote:
+			return "sidebar-type-note"
+		case api.CipherTypeSSHKey:
+			return "sidebar-type-ssh"
+		case api.CipherTypeBankAccount:
+			return "sidebar-type-bank-account"
+		case api.CipherTypeDriversLicense:
+			return "sidebar-type-drivers-license"
+		case api.CipherTypePassport:
+			return "sidebar-type-passport"
+		}
+		return ""
+	}
+	if f.CollectionID != "" {
+		return "collection:" + f.CollectionID
+	}
+	if f.FolderID != "" {
+		return "folder:" + f.FolderID
+	}
+	switch f.Category {
+	case state.FilterFavorites:
+		return "sidebar-favorites"
+	case state.FilterArchive:
+		return "sidebar-archive"
+	case state.FilterTrash:
+		return "sidebar-trash"
+	case state.FilterNoFolder:
+		return "sidebar-no-folder"
+	}
+	if IsAllItemsFilter(f) {
+		return "sidebar-all"
+	}
+	return ""
+}
+
+func sidebarIndicator(m *AppModel, motion *sidebarMotion) core.Node {
+	return core.View{
+		TestID:                      "sidebar-indicator",
+		PointerEvents:               core.PointerEventsNone,
+		AccessibilityElementsHidden: func() bool { return true },
+		Follow: func() *core.Ref {
+			key := sidebarActiveKey(m)
+			if key == "" {
+				return nil
+			}
+			return motion.refs[key]
+		},
+		FollowTransition: &sidebarSelectionSlide,
+		Style:            core.Style{Position: core.Absolute, Left: core.Pt(10), Right: core.Pt(10)},
+		StyleFunc: func() core.Style {
+			if sidebarActiveKey(m) == "" {
+				return core.Style{Display: core.DisplayNone}
+			}
+			return core.Style{}
+		},
+		Class: "rounded-[6px] bg-gv-sel",
+	}
+}
+
 func sidebarView(cx *core.Scope, m *AppModel) core.Node {
+	motion := newSidebarMotion()
 	vaultActive := func(match func(f state.SearchFilter) bool) func() bool {
 		return func() bool { return m.Route.Get() == RouteVault && match(m.SidebarFilter.Get()) }
 	}
@@ -294,6 +399,134 @@ func sidebarView(cx *core.Scope, m *AppModel) core.Node {
 		}
 	}
 
+	content := core.View{
+		Class: "px-2.5 pb-3",
+		Children: []core.Node{
+			sidebarIndicator(m, motion),
+			core.View{
+				Class: "pb-1.5 gap-px",
+				Children: []core.Node{
+					sidebarRow(m, motion, sidebarEntry{
+						testID: "sidebar-all", label: locales.AllItems(cx), glyph: lucide.LayoutGrid, tint: 0x2f6fe4,
+						count:  func() int { return m.AllCounts.Get().All },
+						active: vaultActive(IsAllItemsFilter),
+						press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterAll}) },
+					}),
+					sidebarRow(m, motion, sidebarEntry{
+						testID: "sidebar-favorites", label: locales.Favorites(cx), glyph: lucide.Star, tint: 0xf0a20b,
+						count:  func() int { return m.AllCounts.Get().Favorites },
+						active: vaultActive(func(f state.SearchFilter) bool { return f.Category == state.FilterFavorites }),
+						press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterFavorites}) },
+					}),
+				},
+			},
+			collapsibleHeader("sidebar-categories-toggle", locales.Categories(cx),
+				func() bool { return m.Prefs.Get().CategoriesCollapsed },
+				func() {
+					m.UpdatePrefs(func(p UserPrefs) UserPrefs {
+						p.CategoriesCollapsed = !p.CategoriesCollapsed
+						return p
+					})
+				}, nil, nil),
+			core.Show{
+				When: func() bool { return !m.Prefs.Get().CategoriesCollapsed },
+				Then: func(cx *core.Scope) core.Node {
+					return core.View{Children: []core.Node{
+						sidebarRow(m, motion, typeEntry("sidebar-type-login", typePluralLabel(cx, api.CipherTypeLogin), api.CipherTypeLogin, lucide.Globe, 0x0a84ff, func(c VaultCounts) int { return c.Login })),
+						sidebarRow(m, motion, typeEntry("sidebar-type-card", typePluralLabel(cx, api.CipherTypeCard), api.CipherTypeCard, lucide.CreditCard, 0x2fb35a, func(c VaultCounts) int { return c.Card })),
+						sidebarRow(m, motion, typeEntry("sidebar-type-identity", typePluralLabel(cx, api.CipherTypeIdentity), api.CipherTypeIdentity, lucide.IdCard, 0xa25ddc, func(c VaultCounts) int { return c.Identity })),
+						sidebarRow(m, motion, typeEntry("sidebar-type-note", typePluralLabel(cx, api.CipherTypeSecureNote), api.CipherTypeSecureNote, lucide.StickyNote, 0xf08a0a, func(c VaultCounts) int { return c.SecureNote })),
+						sidebarRow(m, motion, typeEntry("sidebar-type-ssh", typePluralLabel(cx, api.CipherTypeSSHKey), api.CipherTypeSSHKey, lucide.KeyRound, 0x6b7a90, func(c VaultCounts) int { return c.SSHKey })),
+						sidebarRow(m, motion, typeEntry("sidebar-type-bank-account", typePluralLabel(cx, api.CipherTypeBankAccount), api.CipherTypeBankAccount, lucide.Landmark, 0x0b9688, func(c VaultCounts) int { return c.BankAccount })),
+						sidebarRow(m, motion, typeEntry("sidebar-type-drivers-license", typePluralLabel(cx, api.CipherTypeDriversLicense), api.CipherTypeDriversLicense, lucide.CarFront, 0x3576cf, func(c VaultCounts) int { return c.DriversLicense })),
+						sidebarRow(m, motion, typeEntry("sidebar-type-passport", typePluralLabel(cx, api.CipherTypePassport), api.CipherTypePassport, lucide.BookUser, 0x8860c5, func(c VaultCounts) int { return c.Passport })),
+					}}
+				},
+			},
+			foldersHeader(m, ui.Button{
+				TestID:   "sidebar-add-folder",
+				Icon:     lucide.Plus,
+				Label:    locales.NewFolder(cx),
+				Variant:  ui.ButtonGhost,
+				Side:     20,
+				IconSize: 13,
+				Tint:     func() core.Color { return themeColor(cx, "gv-fg3") },
+				Disabled: func() bool { return m.SyncState.Get() == SyncOffline },
+				OnPress:  m.OpenNewFolderModal,
+			}),
+			core.Show{
+				When: func() bool { return !m.Prefs.Get().FoldersCollapsed },
+				Then: func(cx *core.Scope) core.Node {
+					return foldersList(cx, m, motion, vaultActive)
+				},
+			},
+			core.Show{
+				When: func() bool { return len(m.Collections.Get()) > 0 },
+				Then: func(cx *core.Scope) core.Node {
+					return core.View{Children: []core.Node{
+						collapsibleHeader("sidebar-collections-toggle", locales.Collections(cx),
+							func() bool { return m.Prefs.Get().CollectionsCollapsed },
+							func() {
+								m.UpdatePrefs(func(p UserPrefs) UserPrefs {
+									p.CollectionsCollapsed = !p.CollectionsCollapsed
+									return p
+								})
+							},
+							func() int { return len(m.Collections.Get()) }, nil),
+						core.Show{
+							When: func() bool { return !m.Prefs.Get().CollectionsCollapsed },
+							Then: func(cx *core.Scope) core.Node { return collectionsList(m, motion, vaultActive) },
+						},
+					}}
+				},
+			},
+			collapsibleHeader("sidebar-tools-toggle", locales.Tools(cx),
+				func() bool { return m.Prefs.Get().ToolsCollapsed },
+				func() {
+					m.UpdatePrefs(func(p UserPrefs) UserPrefs {
+						p.ToolsCollapsed = !p.ToolsCollapsed
+						return p
+					})
+				}, nil, nil),
+			core.Show{
+				When: func() bool { return !m.Prefs.Get().ToolsCollapsed },
+				Then: func(cx *core.Scope) core.Node {
+					return core.View{Children: []core.Node{
+						sidebarRow(m, motion, sidebarEntry{
+							testID: "sidebar-generator", label: locales.Generator(cx), glyph: lucide.WandSparkles, tint: 0x14a3b8,
+							active: func() bool { return m.Route.Get() == RouteGenerator },
+							press:  route(RouteGenerator),
+						}),
+						sidebarRow(m, motion, sidebarEntry{
+							testID: "sidebar-health", label: locales.VaultHealth(cx), glyph: lucide.HeartPulse, tint: 0xe5484d,
+							count:  func() int { return m.Health.Get().TotalIssues() },
+							badge:  true,
+							active: func() bool { return m.Route.Get() == RouteHealth },
+							press:  route(RouteHealth),
+						}),
+						sidebarRow(m, motion, sidebarEntry{
+							testID: "sidebar-archive", label: locales.Archive(cx), glyph: lucide.Archive, tint: 0x8e8e93,
+							count:  func() int { return m.AllCounts.Get().Archive },
+							active: vaultActive(func(f state.SearchFilter) bool { return f.Category == state.FilterArchive }),
+							press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterArchive}) },
+						}),
+						sidebarRow(m, motion, sidebarEntry{
+							testID: "sidebar-trash", label: locales.Trash(cx), glyph: lucide.Trash, tint: 0x8e8e93,
+							count:  func() int { return m.AllCounts.Get().Trash },
+							active: vaultActive(func(f state.SearchFilter) bool { return f.Category == state.FilterTrash }),
+							press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterTrash}) },
+						}),
+						sidebarRow(m, motion, sidebarEntry{
+							testID: "sidebar-settings", label: locales.Settings(cx), glyph: lucide.Settings, tint: 0x7c7c84,
+							active: func() bool { return m.Route.Get() == RouteSettings },
+							press:  route(RouteSettings),
+						}),
+					}}
+				},
+			},
+		},
+	}
+
 	return core.View{
 		TestID: "vault-sidebar",
 		Class:  "bg-gv-sidebar",
@@ -302,146 +535,24 @@ func sidebarView(cx *core.Scope, m *AppModel) core.Node {
 		},
 		Children: []core.Node{
 			core.View{Style: core.Style{Height: core.Pt(titleBarHeight)}, Desktop: dragRegion()},
-			core.View{
-				Class: "px-2.5 pb-1.5 gap-px",
-				Children: []core.Node{
-					sidebarRow(m, sidebarEntry{
-						testID: "sidebar-all", label: locales.AllItems(cx), glyph: lucide.LayoutGrid, tint: 0x2f6fe4,
-						count:  func() int { return m.AllCounts.Get().All },
-						active: vaultActive(IsAllItemsFilter),
-						press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterAll}) },
-					}),
-					sidebarRow(m, sidebarEntry{
-						testID: "sidebar-favorites", label: locales.Favorites(cx), glyph: lucide.Star, tint: 0xf0a20b,
-						count:  func() int { return m.AllCounts.Get().Favorites },
-						active: vaultActive(func(f state.SearchFilter) bool { return f.Category == state.FilterFavorites }),
-						press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterFavorites}) },
-					}),
-				},
-			},
 			core.Scroll{
-				Class:    "flex-1 px-2.5 pb-3",
+				Class:    "flex-1",
 				OnScroll: func(core.ScrollEvent) { m.cancelItemDrag() },
-				Children: []core.Node{
-					collapsibleHeader("sidebar-categories-toggle", locales.Categories(cx),
-						func() bool { return m.Prefs.Get().CategoriesCollapsed },
-						func() {
-							m.UpdatePrefs(func(p UserPrefs) UserPrefs {
-								p.CategoriesCollapsed = !p.CategoriesCollapsed
-								return p
-							})
-						}, nil, nil),
-					core.Show{
-						When: func() bool { return !m.Prefs.Get().CategoriesCollapsed },
-						Then: func(cx *core.Scope) core.Node {
-							return core.View{Children: []core.Node{
-								sidebarRow(m, typeEntry("sidebar-type-login", typePluralLabel(cx, api.CipherTypeLogin), api.CipherTypeLogin, lucide.Globe, 0x0a84ff, func(c VaultCounts) int { return c.Login })),
-								sidebarRow(m, typeEntry("sidebar-type-card", typePluralLabel(cx, api.CipherTypeCard), api.CipherTypeCard, lucide.CreditCard, 0x2fb35a, func(c VaultCounts) int { return c.Card })),
-								sidebarRow(m, typeEntry("sidebar-type-identity", typePluralLabel(cx, api.CipherTypeIdentity), api.CipherTypeIdentity, lucide.IdCard, 0xa25ddc, func(c VaultCounts) int { return c.Identity })),
-								sidebarRow(m, typeEntry("sidebar-type-note", typePluralLabel(cx, api.CipherTypeSecureNote), api.CipherTypeSecureNote, lucide.StickyNote, 0xf08a0a, func(c VaultCounts) int { return c.SecureNote })),
-								sidebarRow(m, typeEntry("sidebar-type-ssh", typePluralLabel(cx, api.CipherTypeSSHKey), api.CipherTypeSSHKey, lucide.KeyRound, 0x6b7a90, func(c VaultCounts) int { return c.SSHKey })),
-								sidebarRow(m, typeEntry("sidebar-type-bank-account", typePluralLabel(cx, api.CipherTypeBankAccount), api.CipherTypeBankAccount, lucide.Landmark, 0x0b9688, func(c VaultCounts) int { return c.BankAccount })),
-								sidebarRow(m, typeEntry("sidebar-type-drivers-license", typePluralLabel(cx, api.CipherTypeDriversLicense), api.CipherTypeDriversLicense, lucide.CarFront, 0x3576cf, func(c VaultCounts) int { return c.DriversLicense })),
-								sidebarRow(m, typeEntry("sidebar-type-passport", typePluralLabel(cx, api.CipherTypePassport), api.CipherTypePassport, lucide.BookUser, 0x8860c5, func(c VaultCounts) int { return c.Passport })),
-							}}
-						},
-					},
-					foldersHeader(m, ui.Button{
-						TestID:   "sidebar-add-folder",
-						Icon:     lucide.Plus,
-						Label:    locales.NewFolder(cx),
-						Variant:  ui.ButtonGhost,
-						Side:     20,
-						IconSize: 13,
-						Tint:     func() core.Color { return themeColor(cx, "gv-fg3") },
-						Disabled: func() bool { return m.SyncState.Get() == SyncOffline },
-						OnPress:  m.OpenNewFolderModal,
-					}),
-					core.Show{
-						When: func() bool { return !m.Prefs.Get().FoldersCollapsed },
-						Then: func(cx *core.Scope) core.Node {
-							return foldersList(cx, m, vaultActive)
-						},
-					},
-					core.Show{
-						When: func() bool { return len(m.Collections.Get()) > 0 },
-						Then: func(cx *core.Scope) core.Node {
-							return core.View{Children: []core.Node{
-								collapsibleHeader("sidebar-collections-toggle", locales.Collections(cx),
-									func() bool { return m.Prefs.Get().CollectionsCollapsed },
-									func() {
-										m.UpdatePrefs(func(p UserPrefs) UserPrefs {
-											p.CollectionsCollapsed = !p.CollectionsCollapsed
-											return p
-										})
-									},
-									func() int { return len(m.Collections.Get()) }, nil),
-								core.Show{
-									When: func() bool { return !m.Prefs.Get().CollectionsCollapsed },
-									Then: func(cx *core.Scope) core.Node { return collectionsList(m, vaultActive) },
-								},
-							}}
-						},
-					},
-					collapsibleHeader("sidebar-tools-toggle", locales.Tools(cx),
-						func() bool { return m.Prefs.Get().ToolsCollapsed },
-						func() {
-							m.UpdatePrefs(func(p UserPrefs) UserPrefs {
-								p.ToolsCollapsed = !p.ToolsCollapsed
-								return p
-							})
-						}, nil, nil),
-					core.Show{
-						When: func() bool { return !m.Prefs.Get().ToolsCollapsed },
-						Then: func(cx *core.Scope) core.Node {
-							return core.View{Children: []core.Node{
-								sidebarRow(m, sidebarEntry{
-									testID: "sidebar-generator", label: locales.Generator(cx), glyph: lucide.WandSparkles, tint: 0x14a3b8,
-									active: func() bool { return m.Route.Get() == RouteGenerator },
-									press:  route(RouteGenerator),
-								}),
-								sidebarRow(m, sidebarEntry{
-									testID: "sidebar-health", label: locales.VaultHealth(cx), glyph: lucide.HeartPulse, tint: 0xe5484d,
-									count:  func() int { return m.Health.Get().TotalIssues() },
-									badge:  true,
-									active: func() bool { return m.Route.Get() == RouteHealth },
-									press:  route(RouteHealth),
-								}),
-								sidebarRow(m, sidebarEntry{
-									testID: "sidebar-archive", label: locales.Archive(cx), glyph: lucide.Archive, tint: 0x8e8e93,
-									count:  func() int { return m.AllCounts.Get().Archive },
-									active: vaultActive(func(f state.SearchFilter) bool { return f.Category == state.FilterArchive }),
-									press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterArchive}) },
-								}),
-								sidebarRow(m, sidebarEntry{
-									testID: "sidebar-trash", label: locales.Trash(cx), glyph: lucide.Trash, tint: 0x8e8e93,
-									count:  func() int { return m.AllCounts.Get().Trash },
-									active: vaultActive(func(f state.SearchFilter) bool { return f.Category == state.FilterTrash }),
-									press:  func() { m.SetSidebarFilter(state.SearchFilter{Category: state.FilterTrash}) },
-								}),
-								sidebarRow(m, sidebarEntry{
-									testID: "sidebar-settings", label: locales.Settings(cx), glyph: lucide.Settings, tint: 0x7c7c84,
-									active: func() bool { return m.Route.Get() == RouteSettings },
-									press:  route(RouteSettings),
-								}),
-							}}
-						},
-					},
-				},
+				Children: []core.Node{content},
 			},
 			syncFooter(m),
 		},
 	}
 }
 
-func foldersList(cx *core.Scope, m *AppModel, vaultActive func(func(state.SearchFilter) bool) func() bool) core.Node {
+func foldersList(cx *core.Scope, m *AppModel, motion *sidebarMotion, vaultActive func(func(state.SearchFilter) bool) func() bool) core.Node {
 	return core.Dynamic(func(cx *core.Scope) core.Node {
 		folders := m.Folders.Get()
 		rows := make([]core.Node, 0, len(folders)+1)
 		for _, f := range folders {
-			rows = append(rows, folderRow(cx, m, f))
+			rows = append(rows, folderRow(cx, m, motion, f))
 		}
-		rows = append(rows, sidebarRow(m, sidebarEntry{
+		rows = append(rows, sidebarRow(m, motion, sidebarEntry{
 			testID: "sidebar-no-folder", label: locales.NoFolder(cx), glyph: lucide.Folder,
 			count:  func() int { return m.AllCounts.Get().NoFolder },
 			active: vaultActive(func(f state.SearchFilter) bool { return f.Category == state.FilterNoFolder }),
@@ -503,7 +614,7 @@ func collapsibleHeader(testID, title string, collapsed func() bool, toggle func(
 	}
 }
 
-func collectionsList(m *AppModel, vaultActive func(func(state.SearchFilter) bool) func() bool) core.Node {
+func collectionsList(m *AppModel, motion *sidebarMotion, vaultActive func(func(state.SearchFilter) bool) func() bool) core.Node {
 	return core.Dynamic(func(cx *core.Scope) core.Node {
 		cols := m.Collections.Get()
 		orgs := m.Organizations.Get()
@@ -514,7 +625,8 @@ func collectionsList(m *AppModel, vaultActive func(func(state.SearchFilter) bool
 					continue
 				}
 				id := col.ID
-				rows = append(rows, sidebarRow(m, sidebarEntry{
+				rows = append(rows, sidebarRow(m, motion, sidebarEntry{
+					key:    "collection:" + id,
 					testID: "sidebar-collection", label: col.Name, glyph: lucide.Library,
 					drop:   &dropTarget{collection: col},
 					count:  func() int { return m.AllCounts.Get().ByCollection[id] },
@@ -539,7 +651,7 @@ func collectionsList(m *AppModel, vaultActive func(func(state.SearchFilter) bool
 	})
 }
 
-func sidebarRow(m *AppModel, e sidebarEntry) core.Node {
+func sidebarRow(m *AppModel, motion *sidebarMotion, e sidebarEntry) core.Node {
 	var lead core.Node
 	if e.tint != 0 {
 		lead = iconTile(e.glyph, e.tint)
@@ -596,9 +708,6 @@ func sidebarRow(m *AppModel, e sidebarEntry) core.Node {
 			if e.drop != nil && m.dropHighlighted(*e.drop) {
 				return "flex-row items-center gap-2 h-[28px] px-2 rounded-[6px] bg-gv-accent-soft"
 			}
-			if e.active() {
-				return "flex-row items-center gap-2 h-[28px] px-2 rounded-[6px] bg-gv-sel"
-			}
 			return "flex-row items-center gap-2 h-[28px] px-2 rounded-[6px]"
 		},
 		StyleFunc: func() core.Style {
@@ -614,7 +723,11 @@ func sidebarRow(m *AppModel, e sidebarEntry) core.Node {
 	if e.drop != nil {
 		node = sidebarDropTarget(m, *e.drop, row)
 	}
-	return sidebarTooltip(e.label, node)
+	key := e.key
+	if key == "" {
+		key = e.testID
+	}
+	return core.View{Ref: motion.ref(key), Children: []core.Node{sidebarTooltip(e.label, node)}}
 }
 
 // sidebarTooltip shows a sidebar row's whole label as the pointer rests on
@@ -635,7 +748,7 @@ func folderMenu(cx *core.Scope, m *AppModel, folder state.Folder, at core.Point)
 	}, at, nil)
 }
 
-func folderRow(cx *core.Scope, m *AppModel, folder state.Folder) core.Node {
+func folderRow(cx *core.Scope, m *AppModel, motion *sidebarMotion, folder state.Folder) core.Node {
 	active := func() bool {
 		return m.Route.Get() == RouteVault && m.SidebarFilter.Get().FolderID == folder.ID
 	}
@@ -665,9 +778,6 @@ func folderRow(cx *core.Scope, m *AppModel, folder state.Folder) core.Node {
 		ClassFunc: func() string {
 			if m.folderDropHighlighted(folder.ID) {
 				return "flex-row items-center gap-2 h-[28px] pl-2 pr-1 rounded-[6px] bg-gv-accent-soft"
-			}
-			if active() {
-				return "flex-row items-center gap-2 h-[28px] pl-2 pr-1 rounded-[6px] bg-gv-sel"
 			}
 			return "flex-row items-center gap-2 h-[28px] pl-2 pr-1 rounded-[6px]"
 		},
@@ -715,7 +825,9 @@ func folderRow(cx *core.Scope, m *AppModel, folder state.Folder) core.Node {
 			},
 		},
 	}
-	return sidebarTooltip(folder.Name, sidebarDropTarget(m, dropTarget{folderID: folder.ID}, view))
+	return core.View{Ref: motion.ref("folder:" + folder.ID), Children: []core.Node{
+		sidebarTooltip(folder.Name, sidebarDropTarget(m, dropTarget{folderID: folder.ID}, view)),
+	}}
 }
 
 func syncFooter(m *AppModel) core.Node {
