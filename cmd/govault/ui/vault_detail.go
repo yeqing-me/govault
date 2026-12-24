@@ -1004,21 +1004,17 @@ func metadataFooter(cx *core.Scope, m *AppModel, c *state.Cipher, isTrash bool, 
 	}
 	children := []core.Node{core.View{Class: "flex-1 gap-0.5", Children: lines}}
 	if !isTrash && !m.CipherReadOnly(c) {
-		children = append(children, core.View{
-			TestID:   "detail-trash",
-			Label:    locales.MoveToTrash(cx),
-			Role:     core.RoleButton,
-			Disabled: offline,
-			Class:    "flex-row items-center gap-1.5 h-[26px] px-2.5 rounded-[6px] active:bg-gv-danger/10 disabled:opacity-40",
-			OnPress: func(core.PressEvent) {
-				if !offline() {
-					m.SoftDeleteActive()
-				}
-			},
-			Children: []core.Node{
-				icon(lucide.Trash(), 13, "text-gv-danger"),
-				core.Text{Class: "text-[12px] font-medium text-gv-danger", Content: locales.MoveToTrash(cx)},
-			},
+		children = append(children, ui.Button{
+			TestID:    "detail-trash",
+			Text:      locales.MoveToTrash(cx),
+			Variant:   ui.ButtonGhost,
+			Size:      ui.SizeSmall,
+			Icon:      lucide.Trash,
+			Tint:      func() core.Color { return themeColor(cx, "gv-danger") },
+			TextStyle: core.Style{Color: themeColor(cx, "gv-danger"), FontWeight: core.FontWeightMedium},
+			Disabled:  offline,
+			Busy:      m.TrashBusy.Get,
+			OnPress:   m.SoftDeleteActive,
 		})
 	}
 	return core.View{

@@ -90,6 +90,10 @@ type mockVaultService struct {
 	ssoCommitted chan struct{}
 	// saveGate, when set, holds SaveCipher until it is closed.
 	saveGate chan struct{}
+	// softDeleteGate, when set, holds SoftDeleteCipher until it is closed.
+	softDeleteGate  chan struct{}
+	softDeleteCalls int
+	softDeleteErr   error
 }
 
 func newMockVaultService(initial state.LockStatus) *mockVaultService {
@@ -434,7 +438,17 @@ func (m *mockVaultService) SaveCipher(_ context.Context, c *state.Cipher) (*stat
 
 func (m *mockVaultService) SoftDeleteCipher(_ context.Context, id string) error {
 	m.mu.Lock()
+	m.softDeleteCalls++
+	gate := m.softDeleteGate
+	m.mu.Unlock()
+	if gate != nil {
+		<-gate
+	}
+	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.softDeleteErr != nil {
+		return m.softDeleteErr
+	}
 	c, ok := m.ciphers[id]
 	if !ok {
 		return state.ErrCipherNotFound

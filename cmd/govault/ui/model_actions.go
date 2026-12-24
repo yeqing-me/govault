@@ -47,19 +47,30 @@ func (m *AppModel) ToggleFavorite() {
 
 func (m *AppModel) SoftDeleteActive() {
 	c := m.ActiveCipher.Get()
-	if c == nil || m.SyncState.Get() == SyncOffline || m.CipherReadOnly(c) {
+	if c == nil || m.SyncState.Get() == SyncOffline || m.CipherReadOnly(c) || m.TrashBusy.Get() {
 		return
 	}
 	id := c.ID
+	gen := m.LockGeneration()
+	m.TrashBusy.Set(true)
 	go func() {
 		err := m.Core.SoftDeleteCipher(context.Background(), id)
 		m.Scope.Post(func() {
+			if m.LockGeneration() != gen {
+				return
+			}
+			m.TrashBusy.Set(false)
+			if !m.StillUnlocked(gen) {
+				return
+			}
 			if err != nil {
 				m.ShowToast(ui.ToastError, locales.MoveToTrashFailed(m.Scope), m.errorText(err))
 				return
 			}
-			m.SelectedID.Set("")
-			m.ActiveCipher.Set(nil)
+			if m.SelectedID.Get() == id {
+				m.SelectedID.Set("")
+				m.ActiveCipher.Set(nil)
+			}
 			m.RefreshVaultData()
 			m.ShowToast(ui.ToastInfo, locales.MovedToTrash(m.Scope), "")
 		})

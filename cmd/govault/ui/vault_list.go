@@ -137,7 +137,7 @@ func rowMenu(cx *core.Scope, m *AppModel, id string, at core.Point) {
 		} else {
 			items = append(items, desktop.MenuItem{Label: locales.ArchiveAction(cx), Disabled: !m.CanArchiveItem(c), OnSelect: func() { m.ArchiveActive(cx, true) }})
 		}
-		items = append(items, desktop.MenuItem{Label: locales.MoveToTrash(cx), Disabled: offline || readOnly, OnSelect: m.SoftDeleteActive})
+		items = append(items, desktop.MenuItem{Label: locales.MoveToTrash(cx), Disabled: offline || readOnly || m.TrashBusy.Get(), OnSelect: m.SoftDeleteActive})
 	}
 	desktop.PopupMenu(cx, items, at, nil)
 }
