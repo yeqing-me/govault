@@ -103,14 +103,14 @@ func sshApprovalDialog(cx *core.Scope, m *AppModel) core.Node {
 	})
 }
 
-func sshCallerLabel(cx *core.Scope, caller sshagent.CallerInfo) string {
+func sshCallerField(cx *core.Scope, caller sshagent.CallerInfo) (string, string) {
 	if name := strings.TrimSpace(caller.AppName); name != "" {
-		return fmt.Sprintf("%s %s", locales.SshSignApplication(cx), name)
+		return locales.SshSignApplication(cx), name
 	}
 	if name := strings.TrimSpace(caller.ProcessName); name != "" {
-		return fmt.Sprintf("%s %s", locales.SshSignProcess(cx), name)
+		return locales.SshSignProcess(cx), name
 	}
-	return locales.SshSignUnknownClient(cx)
+	return "", locales.SshSignUnknownClient(cx)
 }
 
 func sshCallerDetail(caller sshagent.CallerInfo) string {
@@ -131,92 +131,107 @@ func sshCallerDetail(caller sshagent.CallerInfo) string {
 	return strings.Join(parts, " · ")
 }
 
+func sshDivider() core.Node {
+	return core.View{Class: "h-px bg-gv-line"}
+}
+
+func sshInfoRow(labelID, valueID, label, value string) core.Node {
+	children := []core.Node{}
+	if label != "" {
+		children = append(children, core.Text{
+			TestID:   labelID,
+			Class:    "w-[120px] shrink-0 text-[12px] text-gv-fg3",
+			MaxLines: 1,
+			Content:  label,
+		})
+	}
+	children = append(children, core.Text{
+		TestID:  valueID,
+		Class:   "flex-1 min-w-0 truncate text-[13px] font-medium text-gv-fg",
+		Content: value,
+	})
+	return core.View{
+		Class:    "flex-row items-center gap-3 px-3 py-2.5",
+		Children: children,
+	}
+}
+
 func sshCopyableDetail(cx *core.Scope, m *AppModel, testID, copyTestID, text, value, copiedTitle string) core.Node {
-	row := core.View{
+	return core.View{
 		TestID: copyTestID,
 		Role:   core.RoleButton,
 		Label:  copiedTitle,
-		Class:  "flex-row items-center gap-1.5 self-start max-w-full rounded-[5px] active:bg-gv-fill",
+		Class:  "flex-row items-center gap-3 px-3 py-2.5 active:bg-gv-fill",
 		OnPress: func(core.PressEvent) {
 			m.CopyPlainValue(copiedTitle, value)
 		},
 		Children: []core.Node{
-			core.Text{TestID: testID, Class: "shrink text-[11.5px] text-gv-fg3", MaxLines: 1, Content: text},
-			icon(lucide.Copy(), 12, "text-gv-fg3"),
+			core.Text{TestID: testID, Class: "flex-1 min-w-0 truncate font-mono text-[11.5px] text-gv-fg3", Content: text},
+			icon(lucide.Copy(), 12, "shrink-0 text-gv-fg3"),
 		},
 	}
-	return row
 }
 
 func approvalDialogFor(cx *core.Scope, m *AppModel, prompt *sshApproval) ui.Dialog {
-	callerLabel := sshCallerLabel(cx, prompt.request.Caller)
+	callerLabel, callerValue := sshCallerField(cx, prompt.request.Caller)
 	callerDetail := sshCallerDetail(prompt.request.Caller)
 	details := prompt.details
 	if details == nil {
 		details = core.NewSignal(cx, false)
 	}
-	callerNodes := []core.Node{
-		core.Text{
-			TestID:   "ssh-sign-caller",
-			Class:    "text-[12.5px] font-medium text-gv-fg2",
-			MaxLines: 1,
-			Content:  callerLabel,
-		},
-	}
+	detailNodes := []core.Node{}
 	if callerDetail != "" {
-		callerNodes = append(callerNodes, core.Show{
+		detailNodes = append(detailNodes, core.Show{
 			When: details.Get,
 			Then: func(cx *core.Scope) core.Node {
-				return sshCopyableDetail(cx, m, "ssh-sign-caller-detail", "ssh-sign-copy-caller", callerDetail, callerDetail, locales.SshSignPathCopied(cx))
+				return core.View{Children: []core.Node{
+					sshDivider(),
+					sshCopyableDetail(cx, m, "ssh-sign-caller-detail", "ssh-sign-copy-caller", callerDetail, callerDetail, locales.SshSignPathCopied(cx)),
+				}}
 			},
 		})
-	}
-	keyName := prompt.request.Comment
-	if name := strings.TrimSpace(keyName); name != "" {
-		keyName = fmt.Sprintf("%s %s", locales.SshSignKeyName(cx), name)
-	}
-	keyNodes := []core.Node{
-		core.Text{
-			TestID:   "ssh-sign-key",
-			Class:    "text-[13px] font-medium text-gv-fg",
-			MaxLines: 1,
-			Content:  keyName,
-		},
 	}
 	if prompt.request.Fingerprint != "" {
-		keyNodes = append(keyNodes, core.Show{
+		detailNodes = append(detailNodes, core.Show{
 			When: details.Get,
 			Then: func(cx *core.Scope) core.Node {
-				return sshCopyableDetail(cx, m, "ssh-sign-fingerprint", "ssh-sign-copy-fingerprint",
-					prompt.request.Fingerprint, prompt.request.Fingerprint, locales.FingerprintCopied(cx))
+				return core.View{Children: []core.Node{
+					sshDivider(),
+					sshCopyableDetail(cx, m, "ssh-sign-fingerprint", "ssh-sign-copy-fingerprint",
+						prompt.request.Fingerprint, prompt.request.Fingerprint, locales.FingerprintCopied(cx)),
+				}}
 			},
 		})
 	}
-	content := core.View{
-		Class: "gap-3",
-		Children: []core.Node{
-			core.View{Class: "gap-1", Children: callerNodes},
-			core.View{Class: "gap-1", Children: keyNodes},
-			core.View{
-				TestID:   "ssh-sign-details",
-				Role:     core.RoleButton,
-				Label:    locales.SshSignDetails(cx),
-				Expanded: details.Get,
-				Class:    "flex-row items-center gap-1 self-start rounded-[5px] px-0.5 py-0.5 active:bg-gv-fill",
-				OnPress: func(core.PressEvent) {
-					details.Set(!details.Get())
-				},
-				Children: []core.Node{
-					iconFunc(func() *core.SVG {
-						if details.Get() {
-							return lucide.ChevronUp()
-						}
-						return lucide.ChevronDown()
-					}, 12, func() string { return "text-gv-fg3" }),
-					core.Text{Class: "text-[12px] text-gv-fg2", Content: locales.SshSignDetails(cx)},
-				},
+	cardChildren := []core.Node{
+		sshInfoRow("ssh-sign-caller-label", "ssh-sign-caller", callerLabel, callerValue),
+		sshDivider(),
+		sshInfoRow("ssh-sign-key-label", "ssh-sign-key", locales.SshSignKeyName(cx), prompt.request.Comment),
+		sshDivider(),
+		core.View{
+			TestID:   "ssh-sign-details",
+			Role:     core.RoleButton,
+			Label:    locales.SshSignDetails(cx),
+			Expanded: details.Get,
+			Class:    "flex-row items-center justify-between gap-3 px-3 py-2.5 active:bg-gv-fill",
+			OnPress: func(core.PressEvent) {
+				details.Set(!details.Get())
+			},
+			Children: []core.Node{
+				core.Text{Class: "text-[12.5px] text-gv-fg2", Content: locales.SshSignDetails(cx)},
+				iconFunc(func() *core.SVG {
+					if details.Get() {
+						return lucide.ChevronUp()
+					}
+					return lucide.ChevronDown()
+				}, 12, func() string { return "text-gv-fg3" }),
 			},
 		},
+	}
+	cardChildren = append(cardChildren, detailNodes...)
+	content := core.View{
+		Class:    "rounded-[10px] border border-gv-line bg-gv-fill overflow-hidden",
+		Children: cardChildren,
 	}
 	return ui.Dialog{
 		TestID:      "ssh-sign-approval",

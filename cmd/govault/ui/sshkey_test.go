@@ -199,11 +199,17 @@ func TestSSHApprovalDialog(t *testing.T) {
 			result := make(chan sshagent.ApprovalDecision, 1)
 			go func() { result <- model.confirmSSHSign(ctx, request) }()
 			app.WaitFor("id:ssh-sign-approval", 2*time.Second)
-			if got := app.Find("id:ssh-sign-caller").Text; got != "Application: WindowsTerminal.exe" {
+			if got := app.Find("id:ssh-sign-caller-label").Text; got != "Application:" {
 				t.Fatalf("caller label = %q", got)
 			}
-			if got := app.Find("id:ssh-sign-key").Text; got != "SSH key name: Deploy Key" {
-				t.Fatalf("key name = %q", got)
+			if got := app.Find("id:ssh-sign-caller").Text; got != "WindowsTerminal.exe" {
+				t.Fatalf("caller value = %q", got)
+			}
+			if got := app.Find("id:ssh-sign-key-label").Text; got != "SSH key name:" {
+				t.Fatalf("key label = %q", got)
+			}
+			if got := app.Find("id:ssh-sign-key").Text; got != "Deploy Key" {
+				t.Fatalf("key value = %q", got)
 			}
 			if app.Exists("id:ssh-sign-caller-detail") || app.Exists("id:ssh-sign-fingerprint") {
 				t.Fatal("details shown before expanding")
