@@ -2,6 +2,8 @@ package ui
 
 import (
 	"fmt"
+	"runtime"
+	"time"
 
 	"github.com/txchen/govault/cmd/govault/locales"
 	"github.com/txchen/govault/internal/vaultcore/api"
@@ -30,9 +32,54 @@ func (m *AppModel) SetSSHAgentFollowVault(on bool) {
 	})
 }
 
+func (m *AppModel) SSHAgentApprovalScope() sshagent.ApprovalScope {
+	return sshagent.ParseApprovalScope(m.Prefs.Get().SSHAgentApprovalScope)
+}
+
+func (m *AppModel) SetSSHAgentApprovalScope(scope string) {
+	m.UpdatePrefs(func(p UserPrefs) UserPrefs {
+		p.SSHAgentApprovalScope = scope
+		return p
+	})
+}
+
+func (m *AppModel) SetSSHAgentPipe(choice string) {
+	m.UpdatePrefs(func(p UserPrefs) UserPrefs {
+		p.SSHAgentPipe = choice
+		return p
+	})
+}
+
+func (m *AppModel) SSHAgentApprovalTimeout() time.Duration {
+	return sshagent.ParseApprovalTimeout(m.Prefs.Get().SSHAgentApprovalTimeout)
+}
+
+func (m *AppModel) SSHAgentApprovalTimeoutValue() string {
+	switch value := m.Prefs.Get().SSHAgentApprovalTimeout; value {
+	case "1m", "5m", "15m", "never":
+		return value
+	default:
+		return "30s"
+	}
+}
+
+func (m *AppModel) SetSSHAgentApprovalTimeout(choice string) {
+	m.UpdatePrefs(func(p UserPrefs) UserPrefs {
+		p.SSHAgentApprovalTimeout = choice
+		return p
+	})
+}
+
+func sshAuthSockCommand(goos, path string) string {
+	if goos == "windows" {
+		return fmt.Sprintf("$env:SSH_AUTH_SOCK = '%s'", path)
+	}
+	return fmt.Sprintf("export SSH_AUTH_SOCK=%q", path)
+}
+
 func (m *AppModel) CopySSHAuthSock() {
 	if path := m.SSHAgentSocketPath(); path != "" {
-		m.CopyPlainValue(locales.Copied(m.Scope, "SSH_AUTH_SOCK"), fmt.Sprintf("export SSH_AUTH_SOCK=%q", path))
+		m.CopyPlainValue(locales.Copied(m.Scope, "SSH_AUTH_SOCK"), sshAuthSockCommand(runtime.GOOS, path))
 	}
 }
 
@@ -41,6 +88,11 @@ func (m *AppModel) syncSSHAgent() {
 	if host == nil {
 		return
 	}
+	if runtime.GOOS == "windows" {
+		host.SetPath(sshagent.WindowsPipePath(m.Prefs.Get().SSHAgentPipe))
+	}
+	host.SetApprovalScope(m.SSHAgentApprovalScope())
+	host.SetApprovalTimeout(m.SSHAgentApprovalTimeout())
 	if !m.Prefs.Get().SSHAgentEnabled {
 		host.Stop()
 		m.SSHAgentError.Set("")

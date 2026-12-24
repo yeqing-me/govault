@@ -27,9 +27,12 @@ func TestServer_ListSignAndClear(t *testing.T) {
 	_ = os.Remove(path)
 
 	var approvals int
-	srv, err := Listen(path, func(_ context.Context, req SignRequest) bool {
+	srv, err := Listen(path, func(_ context.Context, req SignRequest) ApprovalDecision {
 		approvals++
-		return approvals == 1 && req.Comment == "Deploy Key" && req.Fingerprint != ""
+		if approvals == 1 && req.Comment == "Deploy Key" && req.Fingerprint != "" {
+			return ApprovalOnce
+		}
+		return ApprovalDeny
 	})
 	if err != nil {
 		t.Fatalf("Listen: %v", err)
@@ -111,12 +114,12 @@ func TestRevokeSign(t *testing.T) {
 			started := make(chan struct{})
 			expired := make(chan struct{})
 			path := filepath.Join(t.TempDir(), "agent.sock")
-			srv, err := Listen(path, func(ctx context.Context, _ SignRequest) bool {
+			srv, err := Listen(path, func(ctx context.Context, _ SignRequest) ApprovalDecision {
 				close(started)
 				<-ctx.Done()
 				close(expired)
 				// Simulate an approval racing with revocation.
-				return true
+				return ApprovalOnce
 			})
 			if err != nil {
 				t.Fatal(err)
@@ -184,14 +187,14 @@ func TestFollowVault(t *testing.T) {
 	reload := make(chan []Key, 1)
 	path := filepath.Join(t.TempDir(), "a.sock")
 	var srv *Server
-	srv, err = Listen(path, func(_ context.Context, req SignRequest) bool {
+	srv, err = Listen(path, func(_ context.Context, req SignRequest) ApprovalDecision {
 		requests <- req
 		select {
 		case loaded := <-reload:
 			srv.SetKeys(loaded, true)
 		default:
 		}
-		return true
+		return ApprovalOnce
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -255,5 +258,83 @@ func TestFollowVault(t *testing.T) {
 	srv.Clear()
 	if list, err := client.List(); err != nil || len(list) != 0 {
 		t.Fatalf("list after clear = %v, %v", list, err)
+	}
+}
+
+func TestApprovalTimeoutSetting(t *testing.T) {
+	key, err := gen.GenerateEd25519SSHKey("deploy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "a.sock")
+	timedOut := make(chan struct{}, 1)
+	srv, err := Listen(path, func(ctx context.Context, _ SignRequest) ApprovalDecision {
+		<-ctx.Done()
+		timedOut <- struct{}{}
+		return ApprovalDeny
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = srv.Close() })
+	srv.SetApprovalTimeout(30 * time.Millisecond)
+	srv.SetKeys([]Key{{PrivateKey: key.PrivateKey}}, false)
+	conn, err := net.Dial("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := agent.NewClient(conn)
+	keys, err := client.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Sign(keys[0], []byte("data")); err == nil {
+		t.Fatal("signing succeeded after approval timeout")
+	}
+	select {
+	case <-timedOut:
+	case <-time.After(2 * time.Second):
+		t.Fatal("approval context did not time out")
+	}
+	_ = conn.Close()
+
+	path2 := filepath.Join(t.TempDir(), "b.sock")
+	waited := make(chan bool, 1)
+	srv2, err := Listen(path2, func(ctx context.Context, _ SignRequest) ApprovalDecision {
+		select {
+		case <-ctx.Done():
+			waited <- true
+			return ApprovalDeny
+		case <-time.After(80 * time.Millisecond):
+			waited <- ctx.Err() == nil
+			return ApprovalOnce
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = srv2.Close() })
+	srv2.SetApprovalTimeout(0)
+	srv2.SetKeys([]Key{{PrivateKey: key.PrivateKey}}, false)
+	conn2, err := net.Dial("unix", path2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn2.Close()
+	client2 := agent.NewClient(conn2)
+	keys2, err := client2.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client2.Sign(keys2[0], []byte("data")); err != nil {
+		t.Fatalf("never-timeout signing failed: %v", err)
+	}
+	select {
+	case alive := <-waited:
+		if !alive {
+			t.Fatal("approval context was canceled when timeout was Never")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("approval callback did not finish")
 	}
 }

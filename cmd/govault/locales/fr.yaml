@@ -733,6 +733,21 @@ sshSignTitle: "Autoriser la signature SSH ?"
 sshSignDescription: "Un client de l’agent SSH demande à signer avec cette clé du coffre. N’autorisez la signature que si vous attendiez cette demande."
 sshSignDeny: "Refuser"
 sshSignAllowOnce: "Autoriser une fois"
+sshSignRemember: "Mémoriser l'autorisation"
+sshSignUnknownClient: "Client inconnu"
+sshSignApplication: "Application :"
+sshSignProcess: "Processus :"
+sshSignKeyName: "Nom de la clé SSH :"
+sshSignDetails: Détails
+sshSignPathCopied: Chemin copié
+sshApprovalScope: Portée de l'autorisation
+sshApprovalScopeDetail: "Choisit les clients pouvant réutiliser une autorisation pour la même clé jusqu'au verrouillage du coffre."
+sshApprovalScopeConnection: Par connexion
+sshApprovalScopeProcess: Par processus
+sshApprovalScopeApplication: Par application
+sshApprovalTimeout: Délai d'approbation
+sshApprovalTimeoutDetail: "Annule les demandes de signature SSH sans réponse dans ce délai."
+sshAgentPipe: Tube nommé
 sshFollowVault: "Suivre le verrouillage du coffre"
 sshFollowVaultDetail: "Si cette option est désactivée, chaque signature nécessite votre accord. Sinon, l’agent signe lorsque le coffre est déverrouillé et demande de le déverrouiller pour toute demande correspondant à une clé. Les clés publiques restent accessibles aux clients locaux de l’agent lorsque le coffre est verrouillé."
 sshUnlockTitle: "Déverrouillez le coffre pour approuver cette demande de signature SSH"

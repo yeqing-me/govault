@@ -1110,6 +1110,21 @@ sshSignTitle: "Allow SSH signing?"
 sshSignDescription: "An SSH agent client is asking to sign with this vault key. Allow only if you expected this request."
 sshSignDeny: "Deny"
 sshSignAllowOnce: "Allow Once"
+sshSignRemember: "Remember Approval"
+sshSignUnknownClient: "Unknown client"
+sshSignApplication: "Application:"
+sshSignProcess: "Process:"
+sshSignKeyName: "SSH key name:"
+sshSignDetails: Details
+sshSignPathCopied: Path copied
+sshApprovalScope: Approval scope
+sshApprovalScopeDetail: Choose which callers can reuse an approval for the same key until the vault locks.
+sshApprovalScopeConnection: Per connection
+sshApprovalScopeProcess: Per process
+sshApprovalScopeApplication: Per application
+sshApprovalTimeout: Approval timeout
+sshApprovalTimeoutDetail: Cancel SSH signing requests that are not answered within this time.
+sshAgentPipe: Named pipe
 sshFollowVault: "Follow vault lock"
 sshFollowVaultDetail: "Ask before every signature when off. When on, sign while unlocked and ask you to unlock for a matching request after lock. Public keys stay available to local agent clients while locked."
 sshUnlockTitle: "Unlock to approve this SSH signing request"

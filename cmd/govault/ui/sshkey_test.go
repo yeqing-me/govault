@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"encoding/base64"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -22,6 +23,9 @@ type fakeAgentHost struct {
 	mu      sync.Mutex
 	running bool
 	keys    []sshagent.Key
+	scope   sshagent.ApprovalScope
+	path    string
+	timeout time.Duration
 }
 
 func (h *fakeAgentHost) SocketPath() string { return "/tmp/govault-test/ssh-agent.sock" }
@@ -32,6 +36,21 @@ func (h *fakeAgentHost) Start(sshagent.ConfirmSign) error {
 	return nil
 }
 func (h *fakeAgentHost) Stop() { h.mu.Lock(); h.running, h.keys = false, nil; h.mu.Unlock() }
+func (h *fakeAgentHost) SetPath(path string) {
+	h.mu.Lock()
+	h.path = path
+	h.mu.Unlock()
+}
+func (h *fakeAgentHost) SetApprovalTimeout(timeout time.Duration) {
+	h.mu.Lock()
+	h.timeout = timeout
+	h.mu.Unlock()
+}
+func (h *fakeAgentHost) SetApprovalScope(scope sshagent.ApprovalScope) {
+	h.mu.Lock()
+	h.scope = scope
+	h.mu.Unlock()
+}
 func (h *fakeAgentHost) SetKeys(k []sshagent.Key, _ bool) {
 	h.mu.Lock()
 	h.keys = k
@@ -59,7 +78,7 @@ func TestAccountDepartureClearsParkedSSH(t *testing.T) {
 			app, m, _ := startSecurityApp(t, svc, PlatformHooks{SSHAgent: host, SwitchAccount: func(id string) (*AccountSnapshotMeta, error) { return &AccountSnapshotMeta{AccountID: id}, nil }})
 			app.Post(func() {
 				host.SetKeys([]sshagent.Key{{}}, true)
-				result := make(chan bool, 1)
+				result := make(chan sshagent.ApprovalDecision, 1)
 				m.sshApproval.Set(&sshApproval{result: result})
 				if action == "switch" {
 					m.SwitchAccount("B")
@@ -67,9 +86,9 @@ func TestAccountDepartureClearsParkedSSH(t *testing.T) {
 					m.AddAccount()
 				}
 				select {
-				case approved := <-result:
-					if approved {
-						t.Error("approved old request")
+				case decision := <-result:
+					if decision != sshagent.ApprovalDeny {
+						t.Errorf("old request decided %v", decision)
 					}
 				default:
 					t.Error("did not reject request")
@@ -155,23 +174,57 @@ func TestSSHAgentServesEligibleKeysWhileUnlocked(t *testing.T) {
 
 func TestSSHApprovalDialog(t *testing.T) {
 	var model *AppModel
+	var copied []string
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		model = NewAppModel(cx, newMockVaultService(state.StatusUnlocked), PlatformHooks{})
+		model = NewAppModel(cx, newMockVaultService(state.StatusUnlocked), PlatformHooks{CopyPlain: func(text string) { copied = append(copied, text) }})
 		model.SetSSHAgentEnabled(true)
 		return MainWindowView(cx, model)
 	}, nsgotest.Size(1100, 760))
 
-	request := sshagent.SignRequest{Comment: "Deploy Key", Fingerprint: "SHA256:test-fingerprint"}
+	request := sshagent.SignRequest{
+		Comment: "Deploy Key", Fingerprint: "SHA256:test-fingerprint",
+		Caller: sshagent.CallerInfo{
+			PID: 1234, ProcessName: "ssh.exe", ExecutablePath: `C:\Windows\System32\OpenSSH\ssh.exe`,
+			AppPID: 567, AppName: "WindowsTerminal.exe", AppBundlePath: `C:\Program Files\WindowsTerminal.exe`,
+		},
+	}
 	var late func()
-	for _, action := range []string{"allow", "deny", "escape", "timeout"} {
+	for action, want := range map[string]sshagent.ApprovalDecision{
+		"allow": sshagent.ApprovalOnce, "remember": sshagent.ApprovalRemember,
+		"deny": sshagent.ApprovalDeny, "escape": sshagent.ApprovalDeny, "timeout": sshagent.ApprovalDeny,
+	} {
 		t.Run(action, func(t *testing.T) {
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
-			result := make(chan bool, 1)
+			result := make(chan sshagent.ApprovalDecision, 1)
 			go func() { result <- model.confirmSSHSign(ctx, request) }()
 			app.WaitFor("id:ssh-sign-approval", 2*time.Second)
-			app.Find("text:Deploy Key")
-			app.Find("text:SHA256:test-fingerprint")
+			if got := app.Find("id:ssh-sign-caller").Text; got != "Application: WindowsTerminal.exe" {
+				t.Fatalf("caller label = %q", got)
+			}
+			if got := app.Find("id:ssh-sign-key").Text; got != "SSH key name: Deploy Key" {
+				t.Fatalf("key name = %q", got)
+			}
+			if app.Exists("id:ssh-sign-caller-detail") || app.Exists("id:ssh-sign-fingerprint") {
+				t.Fatal("details shown before expanding")
+			}
+			app.Press("id:ssh-sign-details")
+			if got := app.Find("id:ssh-sign-caller-detail").Text; !strings.Contains(got, "ssh.exe") || !strings.Contains(got, "pid 1234") {
+				t.Fatalf("caller detail = %q", got)
+			}
+			if got := app.Find("id:ssh-sign-fingerprint").Text; got != "SHA256:test-fingerprint" {
+				t.Fatalf("fingerprint = %q", got)
+			}
+			copied = nil
+			app.Press("id:ssh-sign-copy-caller")
+			app.Press("id:ssh-sign-copy-fingerprint")
+			if len(copied) != 2 || !strings.Contains(copied[0], "ssh.exe") || copied[1] != "SHA256:test-fingerprint" {
+				t.Fatalf("copied = %q", copied)
+			}
+			app.Press("id:ssh-sign-details")
+			if app.Exists("id:ssh-sign-caller-detail") || app.Exists("id:ssh-sign-fingerprint") {
+				t.Fatal("details stayed visible after collapsing")
+			}
 			if late != nil {
 				app.Post(late)
 				app.Settle()
@@ -185,7 +238,7 @@ func TestSSHApprovalDialog(t *testing.T) {
 			})
 			app.Settle()
 			switch action {
-			case "allow", "deny":
+			case "allow", "remember", "deny":
 				app.Press("id:ssh-sign-" + action)
 			case "escape":
 				app.Key("escape")
@@ -194,9 +247,9 @@ func TestSSHApprovalDialog(t *testing.T) {
 			}
 
 			select {
-			case approved := <-result:
-				if approved != (action == "allow") {
-					t.Fatalf("request approved = %v", approved)
+			case got := <-result:
+				if got != want {
+					t.Fatalf("request decision = %v, want %v", got, want)
 				}
 			case <-time.After(2 * time.Second):
 				t.Fatal("no approval result")
@@ -217,8 +270,8 @@ func TestSSHApprovalFollowsVault(t *testing.T) {
 	}, nsgotest.Size(1100, 760))
 	app.Press("id:settings-ssh-follow-vault")
 	app.WaitUntil(time.Second, func() bool { return model.Prefs.Get().SSHAgentFollowVault })
-	start := func(locked bool) <-chan bool {
-		result := make(chan bool, 1)
+	start := func(locked bool) <-chan sshagent.ApprovalDecision {
+		result := make(chan sshagent.ApprovalDecision, 1)
 		go func() {
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 			defer cancel()
@@ -228,9 +281,9 @@ func TestSSHApprovalFollowsVault(t *testing.T) {
 		}()
 		return result
 	}
-	check := func(result <-chan bool, want bool) {
+	check := func(result <-chan sshagent.ApprovalDecision, want sshagent.ApprovalDecision) {
 		t.Helper()
-		var got bool
+		var got sshagent.ApprovalDecision
 		app.WaitUntil(2*time.Second, func() bool {
 			select {
 			case got = <-result:
@@ -243,12 +296,12 @@ func TestSSHApprovalFollowsVault(t *testing.T) {
 			t.Fatalf("signature approval = %v, want %v", got, want)
 		}
 	}
-	check(start(false), true)
+	check(start(false), sshagent.ApprovalOnce)
 
 	app.Post(model.Lock)
 	app.WaitFor("id:lock-screen", 2*time.Second)
 	app.Type("id:lock-password", "master-password")
-	check(start(true), false)
+	check(start(true), sshagent.ApprovalDeny)
 	app.Key("enter")
 	app.WaitUntil(2*time.Second, func() bool { return model.LockState.Get() == state.StatusUnlocked })
 	app.Post(model.Lock)
@@ -257,13 +310,13 @@ func TestSSHApprovalFollowsVault(t *testing.T) {
 	app.WaitFor("id:ssh-unlock-notice", 2*time.Second)
 	app.Find("text:Unlock to approve this SSH signing request")
 	app.Press("id:ssh-unlock-deny")
-	check(pending, false)
+	check(pending, sshagent.ApprovalDeny)
 
 	pending = start(true)
 	app.WaitFor("id:ssh-unlock-notice", 2*time.Second)
 	app.Type("id:lock-password", "master-password")
 	app.Press("id:lock-submit")
-	check(pending, true)
+	check(pending, sshagent.ApprovalOnce)
 	app.WaitUntil(2*time.Second, func() bool { return model.LockState.Get() == state.StatusUnlocked })
 }
 
@@ -311,8 +364,8 @@ func TestSSHUnlockAutoPromptsBiometric(t *testing.T) {
 	app.Post(model.RefreshBiometricAvailability)
 	app.WaitUntil(2*time.Second, model.CanUseBiometric)
 
-	startLocked := func() <-chan bool {
-		result := make(chan bool, 1)
+	startLocked := func() <-chan sshagent.ApprovalDecision {
+		result := make(chan sshagent.ApprovalDecision, 1)
 		go func() {
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 			defer cancel()
@@ -322,9 +375,9 @@ func TestSSHUnlockAutoPromptsBiometric(t *testing.T) {
 		}()
 		return result
 	}
-	awaitResult := func(result <-chan bool, want bool) {
+	awaitResult := func(result <-chan sshagent.ApprovalDecision, want sshagent.ApprovalDecision) {
 		t.Helper()
-		var got bool
+		var got sshagent.ApprovalDecision
 		app.WaitUntil(2*time.Second, func() bool {
 			select {
 			case got = <-result:
@@ -352,7 +405,7 @@ func TestSSHUnlockAutoPromptsBiometric(t *testing.T) {
 	}
 	app.Type("id:lock-password", "master-password")
 	app.Press("id:lock-submit")
-	awaitResult(pending, true)
+	awaitResult(pending, sshagent.ApprovalOnce)
 	app.WaitUntil(2*time.Second, func() bool { return model.LockState.Get() == state.StatusUnlocked })
 
 	// Already-visible locked window raised by SSH request: cancel allows explicit deny without re-prompting.
@@ -365,7 +418,7 @@ func TestSSHUnlockAutoPromptsBiometric(t *testing.T) {
 	app.WaitUntil(2*time.Second, func() bool { return len(app.AuthenticationReasons) == 2 && !model.LockBusy.Get() })
 	app.WaitFor("id:ssh-unlock-notice", 2*time.Second)
 	app.Press("id:ssh-unlock-deny")
-	awaitResult(pending, false)
+	awaitResult(pending, sshagent.ApprovalDeny)
 	app.Settle()
 	if got := len(app.AuthenticationReasons); got != 2 {
 		t.Fatalf("biometric prompts after deny = %d, want 2", got)
@@ -373,7 +426,7 @@ func TestSSHUnlockAutoPromptsBiometric(t *testing.T) {
 
 	// Already-visible locked window raised by SSH request: auto-prompts and unlocks.
 	app.Post(func() { app.BiometricAnswer = core.BiometricSuccess })
-	awaitResult(startLocked(), true)
+	awaitResult(startLocked(), sshagent.ApprovalOnce)
 	app.WaitUntil(2*time.Second, func() bool { return model.LockState.Get() == state.StatusUnlocked })
 	if got := len(app.AuthenticationReasons); got != 3 {
 		t.Fatalf("biometric prompts after visible-window unlock = %d, want 3", got)
@@ -392,7 +445,7 @@ func TestSSHUnlockAutoPromptsBiometric(t *testing.T) {
 		t.Fatalf("biometric prompts with AutoPromptBiometric off = %d, want 3", got)
 	}
 	app.Press("id:ssh-unlock-deny")
-	awaitResult(pending, false)
+	awaitResult(pending, sshagent.ApprovalDeny)
 
 	// Persistent Windows Hello path on hidden window reopen.
 	var helloCalls atomic.Int32
@@ -410,9 +463,66 @@ func TestSSHUnlockAutoPromptsBiometric(t *testing.T) {
 		})
 	})
 	app.WaitUntil(2*time.Second, func() bool { return !model.MainWinVisible.Get() })
-	awaitResult(startLocked(), true)
+	awaitResult(startLocked(), sshagent.ApprovalOnce)
 	app.WaitUntil(2*time.Second, func() bool { return model.LockState.Get() == state.StatusUnlocked })
 	if got := helloCalls.Load(); got != 1 {
 		t.Fatalf("Windows Hello prompts = %d, want 1", got)
+	}
+}
+
+func TestSSHAgentApprovalScopeSetting(t *testing.T) {
+	host := &fakeAgentHost{}
+	var model *AppModel
+	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		model = NewAppModel(cx, newMockVaultService(state.StatusUnlocked), PlatformHooks{SSHAgent: host})
+		model.MainWinVisible.Set(true)
+		model.Route.Set(RouteSettings)
+		model.RefreshVaultData()
+		return MainWindowView(cx, model)
+	}, nsgotest.Size(1100, 760), nsgotest.Environment(core.Environment{OS: core.OSWindows, Idiom: core.IdiomDesktop, Locale: "en-US"}))
+
+	app.WaitFor("id:settings-ssh-agent", 2*time.Second)
+	app.Press("id:settings-ssh-agent")
+	app.WaitFor("id:settings-ssh-approval-scope", 2*time.Second)
+	host.mu.Lock()
+	got := host.scope
+	host.mu.Unlock()
+	if got != sshagent.ApprovalApplication {
+		t.Fatalf("default approval scope = %q, want %q", got, sshagent.ApprovalApplication)
+	}
+	app.Press("id:settings-ssh-approval-scope")
+	app.WaitFor("id:settings-ssh-approval-scope-1", 2*time.Second)
+	app.Press("id:settings-ssh-approval-scope-1")
+	app.WaitUntil(2*time.Second, func() bool {
+		host.mu.Lock()
+		defer host.mu.Unlock()
+		return model.Prefs.Get().SSHAgentApprovalScope == string(sshagent.ApprovalProcess) && host.scope == sshagent.ApprovalProcess
+	})
+	if host.scope != sshagent.ApprovalProcess {
+		t.Fatalf("host approval scope = %q, want process", host.scope)
+	}
+	host.mu.Lock()
+	defaultTimeout := host.timeout
+	host.mu.Unlock()
+	if defaultTimeout != sshagent.DefaultApprovalTimeout {
+		t.Fatalf("default approval timeout = %v", defaultTimeout)
+	}
+	app.ScrollIntoView("id:settings-ssh-approval-timeout")
+	app.Press("id:settings-ssh-approval-timeout")
+	app.WaitFor("id:settings-ssh-approval-timeout-4", 2*time.Second)
+	app.Press("id:settings-ssh-approval-timeout-4")
+	app.WaitUntil(2*time.Second, func() bool {
+		host.mu.Lock()
+		defer host.mu.Unlock()
+		return model.Prefs.Get().SSHAgentApprovalTimeout == "never" && host.timeout == 0
+	})
+}
+
+func TestSSHAuthSockCommand(t *testing.T) {
+	if got := sshAuthSockCommand("windows", `\\.\pipe\openssh-ssh-agent`); got != `$env:SSH_AUTH_SOCK = '\\.\pipe\openssh-ssh-agent'` {
+		t.Fatalf("windows command = %q", got)
+	}
+	if got := sshAuthSockCommand("linux", "/tmp/agent.sock"); got != `export SSH_AUTH_SOCK="/tmp/agent.sock"` {
+		t.Fatalf("unix command = %q", got)
 	}
 }

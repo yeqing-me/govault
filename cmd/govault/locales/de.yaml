@@ -733,6 +733,21 @@ sshSignTitle: "SSH-Signatur erlauben?"
 sshSignDescription: "Ein SSH-Agent-Client möchte mit diesem Tresorschlüssel signieren. Erlauben Sie dies nur, wenn Sie die Anfrage erwartet haben."
 sshSignDeny: "Ablehnen"
 sshSignAllowOnce: "Einmal erlauben"
+sshSignRemember: "Freigabe merken"
+sshSignUnknownClient: "Unbekannter Client"
+sshSignApplication: "Anwendung:"
+sshSignProcess: "Prozess:"
+sshSignKeyName: "SSH-Schlüsselname:"
+sshSignDetails: Details
+sshSignPathCopied: Pfad kopiert
+sshApprovalScope: Freigabebereich
+sshApprovalScopeDetail: "Legt fest, welche Aufrufer eine Freigabe für denselben Schlüssel bis zur Tresorsperre wiederverwenden können."
+sshApprovalScopeConnection: Pro Verbindung
+sshApprovalScopeProcess: Pro Prozess
+sshApprovalScopeApplication: Pro Anwendung
+sshApprovalTimeout: Zeitlimit für Freigaben
+sshApprovalTimeoutDetail: "SSH-Signieranfragen, die nicht innerhalb dieser Zeit beantwortet werden, abbrechen."
+sshAgentPipe: Benannte Pipe
 sshFollowVault: "Tresorsperre beachten"
 sshFollowVaultDetail: "Wenn deaktiviert, vor jeder Signatur nachfragen. Wenn aktiviert, bei entsperrtem Tresor signieren und bei gesperrtem Tresor für passende Anfragen zum Entsperren auffordern. Öffentliche Schlüssel bleiben für lokale Agent-Clients auch bei gesperrtem Tresor verfügbar."
 sshUnlockTitle: "Tresor entsperren, um diese SSH-Signaturanfrage zu genehmigen"

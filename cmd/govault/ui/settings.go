@@ -8,6 +8,7 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 	"github.com/nsgo-dev/nsgo/updater"
 	"github.com/txchen/govault/cmd/govault/locales"
+	"github.com/txchen/govault/internal/vaultcore/sshagent"
 )
 
 // addAccountRow offers Add Account, nil without an account switcher.
@@ -347,6 +348,62 @@ func sshAgentSection(m *AppModel) core.Node {
 				Label:    locales.SshFollowVault(cx),
 				Checked:  func() bool { return m.Prefs.Get().SSHAgentFollowVault },
 				OnChange: m.SetSSHAgentFollowVault,
+			},
+		))
+		if runtime.GOOS == "windows" {
+			rows = append(rows, settingsRow(
+				locales.SshAgentPipe(cx),
+				"",
+				ui.Select[string]{
+					TestID: "settings-ssh-pipe",
+					Label:  locales.SshAgentPipe(cx),
+					Style:  core.Style{Width: core.Pt(172)},
+					Options: []ui.Option[string]{
+						{Value: "govault", Label: "GoVault"},
+						{Value: "openssh", Label: "OpenSSH"},
+					},
+					Value: func() string {
+						if m.Prefs.Get().SSHAgentPipe == "openssh" {
+							return "openssh"
+						}
+						return "govault"
+					},
+					OnChange: m.SetSSHAgentPipe,
+				},
+			))
+		}
+		rows = append(rows, settingsRow(
+			locales.SshApprovalScope(cx),
+			locales.SshApprovalScopeDetail(cx),
+			ui.Select[string]{
+				TestID: "settings-ssh-approval-scope",
+				Label:  locales.SshApprovalScope(cx),
+				Style:  core.Style{Width: core.Pt(172)},
+				Options: []ui.Option[string]{
+					{Value: string(sshagent.ApprovalConnection), Label: locales.SshApprovalScopeConnection(cx)},
+					{Value: string(sshagent.ApprovalProcess), Label: locales.SshApprovalScopeProcess(cx)},
+					{Value: string(sshagent.ApprovalApplication), Label: locales.SshApprovalScopeApplication(cx)},
+				},
+				Value:    func() string { return string(m.SSHAgentApprovalScope()) },
+				OnChange: m.SetSSHAgentApprovalScope,
+			},
+		))
+		rows = append(rows, settingsRow(
+			locales.SshApprovalTimeout(cx),
+			locales.SshApprovalTimeoutDetail(cx),
+			ui.Select[string]{
+				TestID: "settings-ssh-approval-timeout",
+				Label:  locales.SshApprovalTimeout(cx),
+				Style:  core.Style{Width: core.Pt(172)},
+				Options: []ui.Option[string]{
+					{Value: "30s", Label: locales.AfterSeconds(cx, 30)},
+					{Value: "1m", Label: locales.AfterMinutes(cx, 1)},
+					{Value: "5m", Label: locales.AfterMinutes(cx, 5)},
+					{Value: "15m", Label: locales.AfterMinutes(cx, 15)},
+					{Value: "never", Label: locales.Never(cx)},
+				},
+				Value:    func() string { return m.SSHAgentApprovalTimeoutValue() },
+				OnChange: m.SetSSHAgentApprovalTimeout,
 			},
 		))
 		rows = append(rows, core.View{

@@ -733,6 +733,21 @@ sshSignTitle: "Разрешить подпись SSH?"
 sshSignDescription: "Клиент агента SSH запрашивает подпись этим ключом из хранилища. Разрешайте подпись только в том случае, если ожидали этот запрос."
 sshSignDeny: "Отклонить"
 sshSignAllowOnce: "Разрешить один раз"
+sshSignRemember: "Запомнить разрешение"
+sshSignUnknownClient: "Неизвестный клиент"
+sshSignApplication: "Приложение:"
+sshSignProcess: "Процесс:"
+sshSignKeyName: "Имя ключа SSH:"
+sshSignDetails: Подробности
+sshSignPathCopied: Путь скопирован
+sshApprovalScope: Область разрешения
+sshApprovalScopeDetail: "Выберите, кто может повторно использовать разрешение для того же ключа до блокировки хранилища."
+sshApprovalScopeConnection: По подключению
+sshApprovalScopeProcess: По процессу
+sshApprovalScopeApplication: По приложению
+sshApprovalTimeout: Тайм-аут подтверждения
+sshApprovalTimeoutDetail: "Отменяет запросы подписи SSH, на которые не ответили за это время."
+sshAgentPipe: Именованный канал
 sshFollowVault: "Учитывать блокировку хранилища"
 sshFollowVaultDetail: "Если параметр отключён, каждая подпись требует подтверждения. Если включён, агент подписывает без запроса при разблокированном хранилище, а после блокировки просит разблокировать его для запроса с подходящим ключом. Открытые ключи доступны локальным клиентам агента даже при заблокированном хранилище."
 sshUnlockTitle: "Разблокируйте хранилище, чтобы подтвердить этот запрос подписи SSH"

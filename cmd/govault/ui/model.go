@@ -82,6 +82,9 @@ type SSHAgentHost interface {
 	SocketPath() string
 	Start(confirm sshagent.ConfirmSign) error
 	Stop()
+	SetPath(path string)
+	SetApprovalScope(scope sshagent.ApprovalScope)
+	SetApprovalTimeout(timeout time.Duration)
 	SetKeys(keys []sshagent.Key, followVault bool)
 	Lock()
 	Clear()
@@ -498,9 +501,15 @@ func NewAppModel(app *core.Scope, coreSvc DesktopVault, hooks PlatformHooks) *Ap
 		}
 	})
 
-	agentOn := core.NewMemo(app, func() [2]bool {
+	agentOn := core.NewMemo(app, func() struct {
+		enabled, follow      bool
+		scope, pipe, timeout string
+	} {
 		p := m.Prefs.Get()
-		return [2]bool{p.SSHAgentEnabled, p.SSHAgentFollowVault}
+		return struct {
+			enabled, follow      bool
+			scope, pipe, timeout string
+		}{p.SSHAgentEnabled, p.SSHAgentFollowVault, p.SSHAgentApprovalScope, p.SSHAgentPipe, p.SSHAgentApprovalTimeout}
 	})
 	app.Effect(func() {
 		agentOn.Get()

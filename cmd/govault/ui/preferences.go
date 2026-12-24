@@ -49,12 +49,15 @@ type UserPrefs struct {
 }
 
 type AccountPrefs struct {
-	BiometricEnabled    bool `json:"biometricEnabled"`
-	PersistentHello     bool `json:"persistentHello,omitempty"`
-	AutoPromptBiometric bool `json:"autoPromptBiometric"`
-	AutoLockMinutes     int  `json:"autoLockMinutes"`
-	SSHAgentEnabled     bool `json:"sshAgentEnabled"`
-	SSHAgentFollowVault bool `json:"sshAgentFollowVault,omitempty"`
+	BiometricEnabled        bool   `json:"biometricEnabled"`
+	PersistentHello         bool   `json:"persistentHello,omitempty"`
+	AutoPromptBiometric     bool   `json:"autoPromptBiometric"`
+	AutoLockMinutes         int    `json:"autoLockMinutes"`
+	SSHAgentEnabled         bool   `json:"sshAgentEnabled"`
+	SSHAgentFollowVault     bool   `json:"sshAgentFollowVault,omitempty"`
+	SSHAgentApprovalScope   string `json:"sshAgentApprovalScope,omitempty"`
+	SSHAgentPipe            string `json:"sshAgentPipe,omitempty"`
+	SSHAgentApprovalTimeout string `json:"sshAgentApprovalTimeout,omitempty"`
 }
 
 func DefaultUserPrefs() UserPrefs {

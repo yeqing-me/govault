@@ -733,6 +733,21 @@ sshSignTitle: "允许 SSH 签名？"
 sshSignDescription: "有客户端通过 SSH 代理请求使用此密码库密钥签名。请仅在预期有此请求时允许。"
 sshSignDeny: "拒绝"
 sshSignAllowOnce: "仅允许一次"
+sshSignRemember: "记住授权"
+sshSignUnknownClient: "未知客户端"
+sshSignApplication: "应用名:"
+sshSignProcess: "进程名:"
+sshSignKeyName: "SSH 密钥名称:"
+sshSignDetails: 详情
+sshSignPathCopied: 路径已复制
+sshApprovalScope: 授权范围
+sshApprovalScopeDetail: "选择哪些调用方可以在密码库锁定前复用同一密钥的授权。"
+sshApprovalScopeConnection: 按连接
+sshApprovalScopeProcess: 按进程
+sshApprovalScopeApplication: 按应用
+sshApprovalTimeout: 审批超时
+sshApprovalTimeoutDetail: "超时未处理的 SSH 签名请求会自动取消。"
+sshAgentPipe: 命名管道
 sshFollowVault: "跟随密码库锁定"
 sshFollowVaultDetail: "关闭时每次签名都需要审批。开启后，密码库未锁定时直接签名，锁定后只有匹配到密钥的请求才会要求解锁。锁定期间本地代理客户端仍可读取公钥。"
 sshUnlockTitle: "解锁以批准本次 SSH 签名请求"

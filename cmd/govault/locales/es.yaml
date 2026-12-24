@@ -733,6 +733,21 @@ sshSignTitle: "¿Permitir la firma SSH?"
 sshSignDescription: "Un cliente del agente SSH solicita firmar con esta clave de la bóveda. Permítelo solo si esperabas esta solicitud."
 sshSignDeny: "Denegar"
 sshSignAllowOnce: "Permitir una vez"
+sshSignRemember: "Recordar aprobación"
+sshSignUnknownClient: "Cliente desconocido"
+sshSignApplication: "Aplicación:"
+sshSignProcess: "Proceso:"
+sshSignKeyName: "Nombre de la clave SSH:"
+sshSignDetails: Detalles
+sshSignPathCopied: Ruta copiada
+sshApprovalScope: Ámbito de aprobación
+sshApprovalScopeDetail: "Elige qué clientes pueden reutilizar una aprobación para la misma clave hasta que se bloquee la bóveda."
+sshApprovalScopeConnection: Por conexión
+sshApprovalScopeProcess: Por proceso
+sshApprovalScopeApplication: Por aplicación
+sshApprovalTimeout: Tiempo de espera de aprobación
+sshApprovalTimeoutDetail: "Cancela las solicitudes de firma SSH que no se respondan dentro de este tiempo."
+sshAgentPipe: Canal con nombre
 sshFollowVault: "Seguir el bloqueo de la bóveda"
 sshFollowVaultDetail: "Si se desactiva, se pide permiso antes de cada firma. Si se activa, se firma con la bóveda desbloqueada y se pide desbloquearla cuando una solicitud coincide con una clave. Las claves públicas siguen disponibles para los clientes locales del agente mientras la bóveda está bloqueada."
 sshUnlockTitle: "Desbloquea la bóveda para aprobar esta solicitud de firma SSH"

@@ -1,5 +1,5 @@
 // Package sshagent serves the SSH keys of the unlocked vault over a local,
-// read-only ssh-agent socket.
+// read-only ssh-agent endpoint: a Unix socket or a Windows named pipe.
 package sshagent
 
 import (
@@ -46,34 +46,40 @@ type SignRequest struct {
 	Comment     string
 	Fingerprint string
 	Locked      bool
+	Caller      CallerInfo
 }
 
-// ConfirmSign must return false on cancellation and stop waiting when ctx is done.
-type ConfirmSign func(ctx context.Context, request SignRequest) bool
+// ConfirmSign must return ApprovalDeny on cancellation and stop waiting when ctx is done.
+type ConfirmSign func(ctx context.Context, request SignRequest) ApprovalDecision
 
-const approvalTimeout = 30 * time.Second
+const maxRememberedApprovals = 256
 
 type Server struct {
 	path    string
 	ln      net.Listener
 	confirm ConfirmSign
 
-	mu            sync.RWMutex
-	followVault   bool
-	locked        bool
-	parked        []*agent.Key
-	unlockContext context.Context
-	cancelUnlock  context.CancelFunc
-	keys          []loadedKey
-	keyContext    context.Context
-	cancelKeys    context.CancelFunc
-	conns         map[net.Conn]struct{}
-	closed        bool
-	wg            sync.WaitGroup
+	mu              sync.RWMutex
+	approvalTimeout time.Duration
+	scope           ApprovalScope
+	approvals       map[approvalKey]struct{}
+	approvalEpoch   uint64
+	followVault     bool
+	locked          bool
+	parked          []*agent.Key
+	unlockContext   context.Context
+	cancelUnlock    context.CancelFunc
+	keys            []loadedKey
+	keyContext      context.Context
+	cancelKeys      context.CancelFunc
+	conns           map[net.Conn]struct{}
+	closed          bool
+	wg              sync.WaitGroup
 }
 
-// Listen starts serving an empty agent on a user-private Unix socket at path.
-// Without an approval callback, signing requests are denied.
+// Listen starts serving an empty agent on a user-private Unix socket or
+// Windows named pipe at path. Without an approval callback, signing requests
+// are denied.
 func Listen(path string, confirm ConfirmSign) (*Server, error) {
 	ln, err := listen(path)
 	if err != nil {
@@ -82,7 +88,9 @@ func Listen(path string, confirm ConfirmSign) (*Server, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	unlockCtx, cancelUnlock := context.WithCancel(context.Background())
 	s := &Server{
-		path: path, ln: ln, confirm: confirm, keyContext: ctx, cancelKeys: cancel,
+		path: path, ln: ln, confirm: confirm, scope: DefaultApprovalScope,
+		approvals:  map[approvalKey]struct{}{},
+		keyContext: ctx, cancelKeys: cancel,
 		conns: map[net.Conn]struct{}{}, unlockContext: unlockCtx, cancelUnlock: cancelUnlock,
 	}
 	s.wg.Add(1)
@@ -125,9 +133,56 @@ func (s *Server) SetKeys(keys []Key, followVault bool) int {
 	return len(loaded)
 }
 
-// Clear drops and zeroes every served key.
+type approvalKey struct {
+	keyBlob string
+	subject approvalSubject
+}
+
+// SetApprovalScope sets which callers may reuse a remembered approval.
+// Changing the policy forgets existing approvals.
+// SetApprovalTimeout sets how long an unanswered signing request waits before
+// it is denied. A non-positive duration disables the timeout.
+func (s *Server) SetApprovalTimeout(timeout time.Duration) {
+	s.mu.Lock()
+	if timeout < 0 {
+		timeout = DefaultApprovalTimeout
+	}
+	s.approvalTimeout = timeout
+	s.mu.Unlock()
+}
+
+func (s *Server) SetApprovalScope(scope ApprovalScope) {
+	s.mu.Lock()
+	if s.scope != scope {
+		s.scope = scope
+		s.clearApprovalsLocked()
+	}
+	s.mu.Unlock()
+}
+
+func (s *Server) clearApprovalsLocked() {
+	s.approvals = map[approvalKey]struct{}{}
+	s.approvalEpoch++
+}
+
+func (s *Server) approvalKey(peer *connectionPeer, keyBlob string) (approvalKey, uint64, bool) {
+	if peer == nil {
+		return approvalKey{}, 0, false
+	}
+	subjects := peer.subjects()
+	s.mu.RLock()
+	subject, ok := approvalSubjectFor(s.scope, peer.connection, subjects)
+	epoch := s.approvalEpoch
+	s.mu.RUnlock()
+	return approvalKey{keyBlob: keyBlob, subject: subject}, epoch, ok
+}
+
+// Clear drops and zeroes every served key and forgets remembered approvals.
 func (s *Server) Clear() {
 	s.SetKeys(nil, false)
+	s.mu.Lock()
+	s.clearApprovalsLocked()
+	s.mu.Unlock()
 }
 
 // Lock wipes private keys. In follow-vault mode, keep only public identities
@@ -139,6 +194,7 @@ func (s *Server) Lock() {
 		return
 	}
 	s.locked = true
+	s.clearApprovalsLocked()
 	s.resetKeyContext()
 	s.resetUnlockContext()
 	if s.followVault {
@@ -169,6 +225,7 @@ func (s *Server) Close() error {
 		return nil
 	}
 	s.closed = true
+	s.clearApprovalsLocked()
 	s.cancelKeys()
 	s.cancelUnlock()
 	s.parked = nil
@@ -199,10 +256,19 @@ func (s *Server) acceptLoop() {
 		}
 		s.conns[conn] = struct{}{}
 		s.mu.Unlock()
+		peer := newConnectionPeer(conn)
+		if peer == nil {
+			_ = conn.Close()
+			s.mu.Lock()
+			delete(s.conns, conn)
+			s.mu.Unlock()
+			continue
+		}
 		s.wg.Add(1)
 		go func() {
 			defer s.wg.Done()
-			_ = agent.ServeAgent(readOnlyAgent{s}, conn)
+			defer peer.close()
+			_ = agent.ServeAgent(readOnlyAgent{s, peer}, conn)
 			_ = conn.Close()
 			s.mu.Lock()
 			delete(s.conns, conn)
@@ -211,7 +277,10 @@ func (s *Server) acceptLoop() {
 	}
 }
 
-type readOnlyAgent struct{ s *Server }
+type readOnlyAgent struct {
+	s    *Server
+	peer *connectionPeer
+}
 
 var _ agent.ExtendedAgent = readOnlyAgent{}
 
@@ -242,7 +311,8 @@ func (a readOnlyAgent) SignWithFlags(key ssh.PublicKey, data []byte, flags agent
 	want := key.Marshal()
 	s.mu.RLock()
 	keyContext := s.keyContext
-	request := SignRequest{Fingerprint: ssh.FingerprintSHA256(key)}
+	approvalTimeout := s.approvalTimeout
+	request := SignRequest{Fingerprint: ssh.FingerprintSHA256(key), Caller: a.peer.info()}
 	if s.locked {
 		request.Locked = true
 		keyContext = s.unlockContext
@@ -263,38 +333,80 @@ func (a readOnlyAgent) SignWithFlags(key ssh.PublicKey, data []byte, flags agent
 	}
 	s.mu.RUnlock()
 
-	// Unlocking can replace the key set while we wait. Recheck eligibility
-	// under the lock before using the current signer.
-	ctx, cancel := context.WithTimeout(keyContext, approvalTimeout)
-	defer cancel()
-	if s.confirm == nil || ctx.Err() != nil || !s.confirm(ctx, request) {
-		return nil, errors.New("sshagent: signing request denied")
+	cacheKey, approvalEpoch, cacheable := s.approvalKey(a.peer, string(want))
+	s.mu.RLock()
+	_, cached := s.approvals[cacheKey]
+	s.mu.RUnlock()
+	decision := ApprovalOnce
+	if cacheable && cached {
+		// A remembered approval covers this caller and key for this session.
+	} else {
+		ctx := keyContext
+		cancel := func() {}
+		if approvalTimeout > 0 {
+			ctx, cancel = context.WithTimeout(keyContext, approvalTimeout)
+		}
+		if s.confirm == nil || ctx.Err() != nil {
+			cancel()
+			return nil, errors.New("sshagent: signing request denied")
+		}
+		decision = s.confirm(ctx, request)
+		expired := ctx.Err() != nil
+		cancel()
+		if decision == ApprovalDeny || expired {
+			return nil, errors.New("sshagent: signing request denied")
+		}
 	}
 
+	// Unlocking can replace the key set while we wait. Recheck eligibility
+	// under the lock before using the current signer.
 	s.mu.RLock()
-	defer s.mu.RUnlock()
-	if ctx.Err() != nil || s.closed || s.locked || (request.Locked && !s.followVault) {
+	if keyContext.Err() != nil || s.closed || s.locked || (request.Locked && !s.followVault) {
+		s.mu.RUnlock()
 		return nil, errors.New("sshagent: signing approval expired")
 	}
 	k := s.findKey(want)
 	if k == nil {
+		s.mu.RUnlock()
 		return nil, errKeyNotFound
 	}
 	signer := k.signer
 	var alg string
+	var sig *ssh.Signature
+	var signErr error
 	switch {
 	case flags&agent.SignatureFlagRsaSha512 != 0:
 		alg = ssh.KeyAlgoRSASHA512
 	case flags&agent.SignatureFlagRsaSha256 != 0:
 		alg = ssh.KeyAlgoRSASHA256
 	default:
-		return signer.Sign(rand.Reader, data)
+		sig, signErr = signer.Sign(rand.Reader, data)
 	}
-	algSigner, ok := signer.(ssh.AlgorithmSigner)
-	if !ok {
-		return nil, errors.New("sshagent: key does not support the requested signature algorithm")
+	if sig == nil && signErr == nil {
+		algSigner, ok := signer.(ssh.AlgorithmSigner)
+		if !ok {
+			s.mu.RUnlock()
+			return nil, errors.New("sshagent: key does not support the requested signature algorithm")
+		}
+		sig, signErr = algSigner.SignWithAlgorithm(rand.Reader, data, alg)
 	}
-	return algSigner.SignWithAlgorithm(rand.Reader, data, alg)
+	s.mu.RUnlock()
+	if signErr != nil {
+		return nil, signErr
+	}
+	if decision == ApprovalRemember && cacheable {
+		if current, epoch, ok := s.approvalKey(a.peer, string(want)); ok && current == cacheKey && epoch == approvalEpoch {
+			s.mu.Lock()
+			if !s.closed && s.approvalEpoch == approvalEpoch {
+				if len(s.approvals) >= maxRememberedApprovals {
+					s.clearApprovalsLocked()
+				}
+				s.approvals[cacheKey] = struct{}{}
+			}
+			s.mu.Unlock()
+		}
+	}
+	return sig, nil
 }
 
 // findKey requires the server lock.

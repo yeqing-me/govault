@@ -733,6 +733,21 @@ sshSignTitle: "Permitir assinatura SSH?"
 sshSignDescription: "Um cliente do agente SSH está pedindo para assinar com esta chave do cofre. Permita somente se esperava esta solicitação."
 sshSignDeny: "Negar"
 sshSignAllowOnce: "Permitir uma vez"
+sshSignRemember: "Lembrar aprovação"
+sshSignUnknownClient: "Cliente desconhecido"
+sshSignApplication: "Aplicativo:"
+sshSignProcess: "Processo:"
+sshSignKeyName: "Nome da chave SSH:"
+sshSignDetails: Detalhes
+sshSignPathCopied: Caminho copiado
+sshApprovalScope: Escopo de aprovação
+sshApprovalScopeDetail: "Escolha quais clientes podem reutilizar uma aprovação para a mesma chave até o cofre ser bloqueado."
+sshApprovalScopeConnection: Por conexão
+sshApprovalScopeProcess: Por processo
+sshApprovalScopeApplication: Por aplicativo
+sshApprovalTimeout: Tempo limite de aprovação
+sshApprovalTimeoutDetail: "Cancela solicitações de assinatura SSH que não forem respondidas dentro desse tempo."
+sshAgentPipe: Pipe nomeado
 sshFollowVault: "Seguir o bloqueio do cofre"
 sshFollowVaultDetail: "Quando desativado, pede autorização antes de cada assinatura. Quando ativado, assina com o cofre desbloqueado e pede para desbloqueá-lo se uma solicitação corresponder a uma chave. As chaves públicas continuam disponíveis para clientes locais do agente enquanto o cofre está bloqueado."
 sshUnlockTitle: "Desbloqueie o cofre para aprovar esta solicitação de assinatura SSH"

@@ -733,6 +733,21 @@ sshSignTitle: "SSH 署名を許可しますか？"
 sshSignDescription: "SSH エージェントのクライアントが保管庫のこの鍵で署名しようとしています。心当たりがある場合にのみ許可してください。"
 sshSignDeny: "拒否"
 sshSignAllowOnce: "今回のみ許可"
+sshSignRemember: "承認を記憶"
+sshSignUnknownClient: "不明なクライアント"
+sshSignApplication: "アプリ:"
+sshSignProcess: "プロセス:"
+sshSignKeyName: "SSH キー名:"
+sshSignDetails: 詳細
+sshSignPathCopied: パスをコピーしました
+sshApprovalScope: 承認の範囲
+sshApprovalScopeDetail: "同じ鍵の承認を保管庫がロックされるまで再利用できる相手を選びます。"
+sshApprovalScopeConnection: 接続ごと
+sshApprovalScopeProcess: プロセスごと
+sshApprovalScopeApplication: アプリごと
+sshApprovalTimeout: 承認タイムアウト
+sshApprovalTimeoutDetail: "この時間内に応答がない SSH 署名リクエストをキャンセルします。"
+sshAgentPipe: 名前付きパイプ
 sshFollowVault: "保管庫のロックと連動"
 sshFollowVaultDetail: "オフの場合は署名のたびに確認します。オンの場合はロック解除中はそのまま署名し、ロック中に該当する鍵の要求があるとロック解除を求めます。ロック中もローカルのエージェントクライアントは公開鍵を取得できます。"
 sshUnlockTitle: "この SSH 署名要求を承認するにはロックを解除してください"
