@@ -660,6 +660,7 @@ logOutHint: Выход удаляет локальный кэш хранилищ
 security: Безопасность
 autoLock: Автоблокировка
 autoLockDetail: Блокировать хранилище после периода бездействия.
+autoUnlockOnRestart: Разблокировать без пароля после перезапуска
 afterMinutes: "{count, plural, one {Через # минуту} few {Через # минуты} many {Через # минут} other {Через # минуты}}"
 afterHours: "{count, plural, one {Через # час} few {Через # часа} many {Через # часов} other {Через # часа}}"
 afterSeconds: "{count, plural, one {Через # секунду} few {Через # секунды} many {Через # секунд} other {Через # секунды}}"
@@ -722,6 +723,7 @@ sshApprovalScopeDetail: "Выберите, кто может повторно и
 sshApprovalScopeConnection: По подключению
 sshApprovalScopeProcess: По процессу
 sshApprovalScopeApplication: По приложению
+sshApprovalScopeAll: Все
 sshApprovalTimeout: Тайм-аут подтверждения
 sshApprovalTimeoutDetail: "Отменяет запросы подписи SSH, на которые не ответили за это время."
 sshAgentPipe: Именованный канал

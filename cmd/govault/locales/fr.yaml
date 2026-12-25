@@ -660,6 +660,7 @@ logOutHint: La déconnexion supprime le cache local du coffre.
 security: Sécurité
 autoLock: Verrouillage automatique
 autoLockDetail: Verrouille le coffre après une période d’inactivité.
+autoUnlockOnRestart: Déverrouiller sans mot de passe après redémarrage
 afterMinutes: "{count, plural, one {Après # minute} other {Après # minutes}}"
 afterHours: "{count, plural, one {Après # heure} other {Après # heures}}"
 afterSeconds: "{count, plural, one {Après # seconde} other {Après # secondes}}"
@@ -722,6 +723,7 @@ sshApprovalScopeDetail: "Choisit les clients pouvant réutiliser une autorisatio
 sshApprovalScopeConnection: Par connexion
 sshApprovalScopeProcess: Par processus
 sshApprovalScopeApplication: Par application
+sshApprovalScopeAll: Tous
 sshApprovalTimeout: Délai d'approbation
 sshApprovalTimeoutDetail: "Annule les demandes de signature SSH sans réponse dans ce délai."
 sshAgentPipe: Tube nommé

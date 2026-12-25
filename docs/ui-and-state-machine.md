@@ -239,7 +239,7 @@ Default window size `980 x 640`, minimum `780 x 500`.
 Single scrollable column inside the main content area:
 1. **General**: `Language`: `System default` or one of the languages GoVault offers, each named in itself. The choice applies at once, menus and tray included, and is kept for later launches.
 2. **Account**: server, email, KDF summary, last sync, `[ Sync Now ]`, `[ Log Out ]`.
-3. **Security**: Local app password or PIN, biometric unlock and auto-prompt where available, auto-lock timeout (15 minutes by default), and macOS sleep/screen lock (on by default).
+3. **Security**: Local app password or PIN, biometric unlock and auto-prompt where available, optional passwordless unlock after restart, auto-lock timeout (15 minutes by default), and macOS sleep/screen lock (on by default).
 4. **Privacy**: `Show website icons` (on by default) and `[ Clear Icon Cache ]`.
 5. **Clipboard**: clear-after timeout (`15s`, `30s` default, `60s`, `Never`) and concealed clipboard status.
 6. **Menu Bar & Startup**: show menu bar icon, launch at login, hide Dock icon (macOS).

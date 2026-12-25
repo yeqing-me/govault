@@ -660,6 +660,7 @@ logOutHint: Durch Abmelden wird der lokale Tresor-Cache entfernt.
 security: Sicherheit
 autoLock: Automatisch sperren
 autoLockDetail: Sperrt den Tresor nach einer Zeit ohne Aktivität.
+autoUnlockOnRestart: Nach Neustart ohne Passwort entsperren
 afterMinutes: "{count, plural, one {Nach # Minute} other {Nach # Minuten}}"
 afterHours: "{count, plural, one {Nach # Stunde} other {Nach # Stunden}}"
 afterSeconds: "{count, plural, one {Nach # Sekunde} other {Nach # Sekunden}}"
@@ -722,6 +723,7 @@ sshApprovalScopeDetail: "Legt fest, welche Aufrufer eine Freigabe für denselben
 sshApprovalScopeConnection: Pro Verbindung
 sshApprovalScopeProcess: Pro Prozess
 sshApprovalScopeApplication: Pro Anwendung
+sshApprovalScopeAll: Alle
 sshApprovalTimeout: Zeitlimit für Freigaben
 sshApprovalTimeoutDetail: "SSH-Signieranfragen, die nicht innerhalb dieser Zeit beantwortet werden, abbrechen."
 sshAgentPipe: Benannte Pipe

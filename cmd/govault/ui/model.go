@@ -148,16 +148,17 @@ type AppModel struct {
 	// only one of the two shows at a time.
 	NewDevice *core.Signal[*NewDevicePrompt]
 
-	LockPassword     *core.Signal[string]
-	LockBusy         *core.Signal[bool]
-	LockError        *core.Signal[string]
-	LockShowPW       *core.Signal[bool]
-	LockAutoFired    bool
-	enrollingHello   bool
-	helloChange      uint64
-	pendingBiometric *biometricPrompt
-	LockPasswordRef  core.Ref
-	localUnlock      *localUnlockUI
+	LockPassword       *core.Signal[string]
+	LockBusy           *core.Signal[bool]
+	LockError          *core.Signal[string]
+	LockShowPW         *core.Signal[bool]
+	LockAutoFired      bool
+	enrollingHello     bool
+	helloChange        uint64
+	pendingBiometric   *biometricPrompt
+	LockPasswordRef    core.Ref
+	localUnlock        *localUnlockUI
+	restartUnlockTried bool
 
 	SidebarFilter   *core.Signal[state.SearchFilter]
 	SearchQuery     *core.Signal[string]
@@ -525,6 +526,7 @@ func NewAppModel(app *core.Scope, coreSvc DesktopVault, hooks PlatformHooks) *Ap
 	}
 
 	m.refreshAccounts()
+	app.Post(m.tryRestartUnlock)
 	return m
 }
 

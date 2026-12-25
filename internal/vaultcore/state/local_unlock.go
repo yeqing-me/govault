@@ -173,6 +173,11 @@ func (s *Service) saveLoginSnapshot(snap *store.Snapshot, gen uint64) error {
 	if err != nil {
 		return err
 	}
+	if prev == nil || prev.ProtectedKey != snap.ProtectedKey {
+		if err := s.deleteRestartUnlockKey(snap.AccountID); err != nil {
+			return err
+		}
+	}
 	if err := s.retainLocalUnlock(snap, prev, gen); err != nil {
 		return err
 	}

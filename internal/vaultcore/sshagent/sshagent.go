@@ -312,6 +312,7 @@ func (a readOnlyAgent) SignWithFlags(key ssh.PublicKey, data []byte, flags agent
 	s.mu.RLock()
 	keyContext := s.keyContext
 	approvalTimeout := s.approvalTimeout
+	scope := s.scope
 	request := SignRequest{Fingerprint: ssh.FingerprintSHA256(key), Caller: a.peer.info()}
 	if s.locked {
 		request.Locked = true
@@ -333,28 +334,35 @@ func (a readOnlyAgent) SignWithFlags(key ssh.PublicKey, data []byte, flags agent
 	}
 	s.mu.RUnlock()
 
-	cacheKey, approvalEpoch, cacheable := s.approvalKey(a.peer, string(want))
-	s.mu.RLock()
-	_, cached := s.approvals[cacheKey]
-	s.mu.RUnlock()
+	var cacheKey approvalKey
+	var approvalEpoch uint64
+	var cacheable bool
 	decision := ApprovalOnce
-	if cacheable && cached {
-		// A remembered approval covers this caller and key for this session.
+	if scope == ApprovalAll && !request.Locked {
+		// All callers are allowed while the vault is unlocked, without a prompt.
 	} else {
-		ctx := keyContext
-		cancel := func() {}
-		if approvalTimeout > 0 {
-			ctx, cancel = context.WithTimeout(keyContext, approvalTimeout)
-		}
-		if s.confirm == nil || ctx.Err() != nil {
+		cacheKey, approvalEpoch, cacheable = s.approvalKey(a.peer, string(want))
+		s.mu.RLock()
+		_, cached := s.approvals[cacheKey]
+		s.mu.RUnlock()
+		if cacheable && cached {
+			// A remembered approval covers this caller and key for this session.
+		} else {
+			ctx := keyContext
+			cancel := func() {}
+			if approvalTimeout > 0 {
+				ctx, cancel = context.WithTimeout(keyContext, approvalTimeout)
+			}
+			if s.confirm == nil || ctx.Err() != nil {
+				cancel()
+				return nil, errors.New("sshagent: signing request denied")
+			}
+			decision = s.confirm(ctx, request)
+			expired := ctx.Err() != nil
 			cancel()
-			return nil, errors.New("sshagent: signing request denied")
-		}
-		decision = s.confirm(ctx, request)
-		expired := ctx.Err() != nil
-		cancel()
-		if decision == ApprovalDeny || expired {
-			return nil, errors.New("sshagent: signing request denied")
+			if decision == ApprovalDeny || expired {
+				return nil, errors.New("sshagent: signing request denied")
+			}
 		}
 	}
 

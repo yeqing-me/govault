@@ -660,6 +660,7 @@ logOutHint: Cerrar sesión elimina la caché local de la caja fuerte.
 security: Seguridad
 autoLock: Bloqueo automático
 autoLockDetail: Bloquea la caja fuerte tras un periodo de inactividad.
+autoUnlockOnRestart: Desbloquear sin contraseña tras reiniciar
 afterMinutes: "{count, plural, one {Tras # minuto} other {Tras # minutos}}"
 afterHours: "{count, plural, one {Tras # hora} other {Tras # horas}}"
 afterSeconds: "{count, plural, one {Tras # segundo} other {Tras # segundos}}"
@@ -722,6 +723,7 @@ sshApprovalScopeDetail: "Elige qué clientes pueden reutilizar una aprobación p
 sshApprovalScopeConnection: Por conexión
 sshApprovalScopeProcess: Por proceso
 sshApprovalScopeApplication: Por aplicación
+sshApprovalScopeAll: Todos
 sshApprovalTimeout: Tiempo de espera de aprobación
 sshApprovalTimeoutDetail: "Cancela las solicitudes de firma SSH que no se respondan dentro de este tiempo."
 sshAgentPipe: Canal con nombre

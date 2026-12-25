@@ -660,6 +660,7 @@ logOutHint: 로그아웃하면 로컬 보관함 캐시가 제거됩니다.
 security: 보안
 autoLock: 자동 잠금
 autoLockDetail: 일정 시간 활동이 없으면 보관함을 자동으로 잠급니다.
+autoUnlockOnRestart: 재시작 후 비밀번호 없이 잠금 해제
 afterMinutes: "{count, plural, other {#분 후}}"
 afterHours: "{count, plural, other {#시간 후}}"
 afterSeconds: "{count, plural, other {#초 후}}"
@@ -722,6 +723,7 @@ sshApprovalScopeDetail: "보관함이 잠길 때까지 같은 키의 승인을 �
 sshApprovalScopeConnection: 연결별
 sshApprovalScopeProcess: 프로세스별
 sshApprovalScopeApplication: 애플리케이션별
+sshApprovalScopeAll: 전체
 sshApprovalTimeout: 승인 시간 초과
 sshApprovalTimeoutDetail: "이 시간 내에 응답하지 않은 SSH 서명 요청을 취소합니다."
 sshAgentPipe: 명명된 파이프

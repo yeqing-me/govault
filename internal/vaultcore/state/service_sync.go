@@ -105,6 +105,9 @@ func (o *op) commitSync(raw []byte, resp *api.SyncResponse, revDate time.Time) e
 			if err := s.retireAccountEnrollment(cur); err != nil {
 				return err
 			}
+			if err := s.deleteRestartUnlockKey(cur.AccountID); err != nil {
+				return err
+			}
 			updated.LocalUnlock = nil
 		}
 		updated.ProtectedKey = protectedKey

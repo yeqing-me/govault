@@ -214,13 +214,47 @@ func TestParseApprovalScope(t *testing.T) {
 	if got := ParseApprovalScope(""); got != DefaultApprovalScope {
 		t.Fatalf("empty scope = %q", got)
 	}
-	for _, scope := range []ApprovalScope{ApprovalConnection, ApprovalProcess, ApprovalApplication} {
+	for _, scope := range []ApprovalScope{ApprovalConnection, ApprovalProcess, ApprovalApplication, ApprovalAll} {
 		if got := ParseApprovalScope(string(scope)); got != scope {
 			t.Fatalf("scope %q parsed as %q", scope, got)
 		}
 	}
 	if got := ParseApprovalScope("corrupt"); got != ApprovalConnection {
 		t.Fatalf("unknown scope = %q, want connection", got)
+	}
+}
+
+func TestApprovalAllAllowsEveryUnlockedRequest(t *testing.T) {
+	key, err := gen.GenerateEd25519SSHKey("deploy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := testAgentPath(t)
+	prompts := 0
+	srv, err := Listen(path, func(context.Context, SignRequest) ApprovalDecision {
+		prompts++
+		return ApprovalDeny
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = srv.Close() })
+	srv.SetApprovalScope(ApprovalAll)
+	srv.SetKeys([]Key{{PrivateKey: key.PrivateKey, Comment: "Deploy"}}, false)
+
+	for range 2 {
+		conn := dialTestAgent(t, path)
+		client := agent.NewClient(conn)
+		keys, err := client.List()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := client.Sign(keys[0], []byte("challenge")); err != nil {
+			t.Fatalf("sign with approval all: %v", err)
+		}
+	}
+	if prompts != 0 {
+		t.Fatalf("approval all prompted %d times", prompts)
 	}
 }
 

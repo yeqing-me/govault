@@ -199,6 +199,13 @@ func TestSSHApprovalDialog(t *testing.T) {
 			result := make(chan sshagent.ApprovalDecision, 1)
 			go func() { result <- model.confirmSSHSign(ctx, request) }()
 			app.WaitFor("id:ssh-sign-approval", 2*time.Second)
+			modal := app.Find("id:ssh-sign-approval")
+			for modal != nil && modal.Kind != nsgotest.KindModal {
+				modal = modal.Parent
+			}
+			if modal == nil || !modal.Modal.NoCloseOnBackdropPress {
+				t.Fatal("approval dialog closes on backdrop press")
+			}
 			if got := app.Find("id:ssh-sign-caller-label").Text; got != "Application:" {
 				t.Fatalf("caller label = %q", got)
 			}
@@ -522,6 +529,15 @@ func TestSSHAgentApprovalScopeSetting(t *testing.T) {
 		defer host.mu.Unlock()
 		return model.Prefs.Get().SSHAgentApprovalTimeout == "never" && host.timeout == 0
 	})
+	app.Press("id:settings-ssh-approval-scope")
+	app.WaitFor("id:settings-ssh-approval-scope-3", 2*time.Second)
+	app.Press("id:settings-ssh-approval-scope-3")
+	app.WaitUntil(2*time.Second, func() bool {
+		host.mu.Lock()
+		defer host.mu.Unlock()
+		return model.Prefs.Get().SSHAgentApprovalScope == string(sshagent.ApprovalAll) && host.scope == sshagent.ApprovalAll
+	})
+	app.WaitForGone("id:settings-ssh-approval-timeout", 2*time.Second)
 }
 
 func TestSSHAuthSockCommand(t *testing.T) {

@@ -660,6 +660,7 @@ logOutHint: 退出登录会移除本地密码库缓存。
 security: 安全性
 autoLock: 自动锁定
 autoLockDetail: 一段时间无操作后自动锁定密码库。
+autoUnlockOnRestart: 重启应用后无需输入密码
 afterMinutes: "{count, plural, other {# 分钟后}}"
 afterHours: "{count, plural, other {# 小时后}}"
 afterSeconds: "{count, plural, other {# 秒后}}"
@@ -722,6 +723,7 @@ sshApprovalScopeDetail: "选择哪些调用方可以在密码库锁定前复用�
 sshApprovalScopeConnection: 按连接
 sshApprovalScopeProcess: 按进程
 sshApprovalScopeApplication: 按应用
+sshApprovalScopeAll: 全部
 sshApprovalTimeout: 审批超时
 sshApprovalTimeoutDetail: "超时未处理的 SSH 签名请求会自动取消。"
 sshAgentPipe: 命名管道

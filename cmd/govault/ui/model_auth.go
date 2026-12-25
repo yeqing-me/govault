@@ -773,6 +773,7 @@ func (m *AppModel) finishLogin(serverURL, email string) {
 	m.LockState.Set(state.StatusUnlocked)
 	m.Route.Set(RouteVault)
 	m.RefreshVaultData()
+	m.storeRestartUnlockKey()
 	m.ResetIdleTimer()
 	m.ReleaseSecureInput()
 }

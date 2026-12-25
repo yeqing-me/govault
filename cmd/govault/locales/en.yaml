@@ -1011,6 +1011,7 @@ logOutHint: Logging out removes the local vault cache.
 security: Security
 autoLock: Auto-lock
 autoLockDetail: Lock the vault after a period of inactivity.
+autoUnlockOnRestart: Unlock without password after restart
 afterMinutes: "{count, plural, one {After # minute} other {After # minutes}}"
 afterHours: "{count, plural, one {After # hour} other {After # hours}}"
 afterSeconds: "{count, plural, one {After # second} other {After # seconds}}"
@@ -1087,6 +1088,7 @@ sshApprovalScopeDetail: Choose which callers can reuse an approval for the same 
 sshApprovalScopeConnection: Per connection
 sshApprovalScopeProcess: Per process
 sshApprovalScopeApplication: Per application
+sshApprovalScopeAll: All
 sshApprovalTimeout: Approval timeout
 sshApprovalTimeoutDetail: Cancel SSH signing requests that are not answered within this time.
 sshAgentPipe: Named pipe

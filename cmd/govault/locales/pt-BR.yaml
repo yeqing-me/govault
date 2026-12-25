@@ -660,6 +660,7 @@ logOutHint: Sair remove o cache local do cofre.
 security: Segurança
 autoLock: Bloqueio automático
 autoLockDetail: Bloqueia o cofre após um período de inatividade.
+autoUnlockOnRestart: Desbloquear sem senha após reiniciar
 afterMinutes: "{count, plural, one {Após # minuto} other {Após # minutos}}"
 afterHours: "{count, plural, one {Após # hora} other {Após # horas}}"
 afterSeconds: "{count, plural, one {Após # segundo} other {Após # segundos}}"
@@ -722,6 +723,7 @@ sshApprovalScopeDetail: "Escolha quais clientes podem reutilizar uma aprovação
 sshApprovalScopeConnection: Por conexão
 sshApprovalScopeProcess: Por processo
 sshApprovalScopeApplication: Por aplicativo
+sshApprovalScopeAll: Todos
 sshApprovalTimeout: Tempo limite de aprovação
 sshApprovalTimeoutDetail: "Cancela solicitações de assinatura SSH que não forem respondidas dentro desse tempo."
 sshAgentPipe: Pipe nomeado

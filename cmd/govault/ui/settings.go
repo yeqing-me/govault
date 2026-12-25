@@ -130,6 +130,18 @@ func SettingsView(cx *core.Scope, m *AppModel) core.Node {
 								},
 							},
 						))
+						if m.Hooks.Secrets != nil {
+							rows = append(rows, settingsRow(
+								locales.AutoUnlockOnRestart(cx),
+								"",
+								ui.Switch{
+									TestID:   "settings-auto-unlock-on-restart",
+									Label:    locales.AutoUnlockOnRestart(cx),
+									Checked:  func() bool { return m.Prefs.Get().AutoUnlockOnRestart },
+									OnChange: m.SetAutoUnlockOnRestart,
+								},
+							))
+						}
 						if m.Hooks.SleepLockSupported {
 							rows = append(rows, settingsRow(
 								locales.LockOnSleep(cx),
@@ -383,29 +395,32 @@ func sshAgentSection(m *AppModel) core.Node {
 					{Value: string(sshagent.ApprovalConnection), Label: locales.SshApprovalScopeConnection(cx)},
 					{Value: string(sshagent.ApprovalProcess), Label: locales.SshApprovalScopeProcess(cx)},
 					{Value: string(sshagent.ApprovalApplication), Label: locales.SshApprovalScopeApplication(cx)},
+					{Value: string(sshagent.ApprovalAll), Label: locales.SshApprovalScopeAll(cx)},
 				},
 				Value:    func() string { return string(m.SSHAgentApprovalScope()) },
 				OnChange: m.SetSSHAgentApprovalScope,
 			},
 		))
-		rows = append(rows, settingsRow(
-			locales.SshApprovalTimeout(cx),
-			locales.SshApprovalTimeoutDetail(cx),
-			ui.Select[string]{
-				TestID: "settings-ssh-approval-timeout",
-				Label:  locales.SshApprovalTimeout(cx),
-				Style:  core.Style{Width: core.Pt(172)},
-				Options: []ui.Option[string]{
-					{Value: "30s", Label: locales.AfterSeconds(cx, 30)},
-					{Value: "1m", Label: locales.AfterMinutes(cx, 1)},
-					{Value: "5m", Label: locales.AfterMinutes(cx, 5)},
-					{Value: "15m", Label: locales.AfterMinutes(cx, 15)},
-					{Value: "never", Label: locales.Never(cx)},
+		if m.SSHAgentApprovalScope() != sshagent.ApprovalAll {
+			rows = append(rows, settingsRow(
+				locales.SshApprovalTimeout(cx),
+				locales.SshApprovalTimeoutDetail(cx),
+				ui.Select[string]{
+					TestID: "settings-ssh-approval-timeout",
+					Label:  locales.SshApprovalTimeout(cx),
+					Style:  core.Style{Width: core.Pt(172)},
+					Options: []ui.Option[string]{
+						{Value: "30s", Label: locales.AfterSeconds(cx, 30)},
+						{Value: "1m", Label: locales.AfterMinutes(cx, 1)},
+						{Value: "5m", Label: locales.AfterMinutes(cx, 5)},
+						{Value: "15m", Label: locales.AfterMinutes(cx, 15)},
+						{Value: "never", Label: locales.Never(cx)},
+					},
+					Value:    func() string { return m.SSHAgentApprovalTimeoutValue() },
+					OnChange: m.SetSSHAgentApprovalTimeout,
 				},
-				Value:    func() string { return m.SSHAgentApprovalTimeoutValue() },
-				OnChange: m.SetSSHAgentApprovalTimeout,
-			},
-		))
+			))
+		}
 		rows = append(rows, core.View{
 			Class: "flex-row items-center gap-3 pl-4 pr-2.5 py-2.5",
 			Children: []core.Node{

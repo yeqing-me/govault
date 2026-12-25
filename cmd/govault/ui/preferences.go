@@ -52,6 +52,7 @@ type AccountPrefs struct {
 	BiometricEnabled        bool   `json:"biometricEnabled"`
 	PersistentHello         bool   `json:"persistentHello,omitempty"`
 	AutoPromptBiometric     bool   `json:"autoPromptBiometric"`
+	AutoUnlockOnRestart     bool   `json:"autoUnlockOnRestart,omitempty"`
 	AutoLockMinutes         int    `json:"autoLockMinutes"`
 	SSHAgentEnabled         bool   `json:"sshAgentEnabled"`
 	SSHAgentFollowVault     bool   `json:"sshAgentFollowVault,omitempty"`

@@ -377,6 +377,8 @@ type VaultService interface {
 	UnlockWithUserKey(ctx context.Context, userKey *crypto.SymmetricKey) error
 	EnableBiometricUnlock(secrets store.SecretStore) error
 	DisableBiometricUnlock(secrets store.SecretStore) error
+	SetAccountRestartUnlock(id string, attempt uint64, enable bool) error
+	UnlockWithRestartKey(ctx context.Context) error
 	Lock()
 	Logout(ctx context.Context, secrets store.SecretStore) error
 

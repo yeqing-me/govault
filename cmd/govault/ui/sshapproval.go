@@ -234,10 +234,11 @@ func approvalDialogFor(cx *core.Scope, m *AppModel, prompt *sshApproval) ui.Dial
 		Children: cardChildren,
 	}
 	return ui.Dialog{
-		TestID:      "ssh-sign-approval",
-		Open:        func() bool { return true },
-		Title:       locales.SshSignTitle(cx),
-		Description: locales.SshSignDescription(cx),
+		TestID:                 "ssh-sign-approval",
+		Open:                   func() bool { return true },
+		Title:                  locales.SshSignTitle(cx),
+		Description:            locales.SshSignDescription(cx),
+		NoCloseOnBackdropPress: true,
 		OnOpenChange: func(open bool, _ base.Reason) {
 			if !open {
 				m.respondSSHApproval(prompt, sshagent.ApprovalDeny)

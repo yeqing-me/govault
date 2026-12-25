@@ -122,7 +122,7 @@ func (s *Service) cleanupLoggedOutAccount(accountID string, snapshot *store.Snap
 		if sec == nil {
 			continue
 		}
-		for _, key := range []string{refreshTokenKeyPrefix + accountID, userKeyPrefix + accountID, signInRecordPrefix + accountID} {
+		for _, key := range []string{refreshTokenKeyPrefix + accountID, userKeyPrefix + accountID, restartUnlockPrefix + accountID, signInRecordPrefix + accountID} {
 			if err := sec.Delete(key); err != nil {
 				errs = append(errs, fmt.Errorf("state: delete %s: %w", strings.TrimSuffix(key, accountID), err))
 			}

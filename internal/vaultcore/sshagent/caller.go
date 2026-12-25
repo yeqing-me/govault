@@ -16,6 +16,8 @@ const (
 	ApprovalConnection  ApprovalScope = "connection"
 	ApprovalProcess     ApprovalScope = "process"
 	ApprovalApplication ApprovalScope = "application"
+	// ApprovalAll allows every signing request while the vault is unlocked.
+	ApprovalAll ApprovalScope = "all"
 )
 
 // DefaultApprovalScope is the Windows default: approvals follow the detected
@@ -66,7 +68,7 @@ func ParseApprovalScope(value string) ApprovalScope {
 	switch ApprovalScope(value) {
 	case "":
 		return DefaultApprovalScope
-	case ApprovalConnection, ApprovalProcess, ApprovalApplication:
+	case ApprovalConnection, ApprovalProcess, ApprovalApplication, ApprovalAll:
 		return ApprovalScope(value)
 	default:
 		return ApprovalConnection

@@ -65,19 +65,21 @@ type mockVaultService struct {
 	noPremium  bool
 	// session names the mock's current session; archiveSessions records
 	// the session each archive request was bound to.
-	session         int
-	archiveSessions []any
-	uploads         int
-	attempt         uint64
-	revokes         int
-	localOnly       bool
-	credsUnsaved    bool
-	lastLogin       state.LoginRequest
-	lastSSOLogin    state.SSOLoginRequest
-	ssoErr          error
-	ssoEmailSends   int
-	ssoEmailAddr    string
-	ssoEmailToken   string
+	session          int
+	archiveSessions  []any
+	uploads          int
+	attempt          uint64
+	revokes          int
+	localOnly        bool
+	credsUnsaved     bool
+	restartUnlock    bool
+	restartUnlockErr error
+	lastLogin        state.LoginRequest
+	lastSSOLogin     state.SSOLoginRequest
+	ssoErr           error
+	ssoEmailSends    int
+	ssoEmailAddr     string
+	ssoEmailToken    string
 	// trustedServer is the server the trusted sign-in record names.
 	trustedServer string
 	// emailGate, when set, holds SendEmailTwoFactorCode until closed.
@@ -300,6 +302,29 @@ func (m *mockVaultService) UnlockWithUserKey(_ context.Context, _ *crypto.Symmet
 
 func (m *mockVaultService) EnableBiometricUnlock(_ store.SecretStore) error  { return nil }
 func (m *mockVaultService) DisableBiometricUnlock(_ store.SecretStore) error { return nil }
+
+func (m *mockVaultService) SetAccountRestartUnlock(_ string, attempt uint64, enable bool) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.status != state.StatusUnlocked || attempt != m.attempt {
+		return state.ErrLocked
+	}
+	if m.restartUnlockErr != nil {
+		return m.restartUnlockErr
+	}
+	m.restartUnlock = enable
+	return nil
+}
+
+func (m *mockVaultService) UnlockWithRestartKey(_ context.Context) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if !m.restartUnlock {
+		return state.ErrRestartUnlockUnavailable
+	}
+	m.status = state.StatusUnlocked
+	return nil
+}
 
 func (m *mockVaultService) Lock() {
 	m.mu.Lock()

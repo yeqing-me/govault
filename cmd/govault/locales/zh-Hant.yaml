@@ -660,6 +660,7 @@ logOutHint: 登出會移除本機密碼庫快取。
 security: 安全性
 autoLock: 自動鎖定
 autoLockDetail: 一段時間無操作後自動鎖定密碼庫。
+autoUnlockOnRestart: 重啟應用程式後無需輸入密碼
 afterMinutes: "{count, plural, other {# 分鐘後}}"
 afterHours: "{count, plural, other {# 小時後}}"
 afterSeconds: "{count, plural, other {# 秒後}}"
@@ -722,6 +723,7 @@ sshApprovalScopeDetail: "選擇哪些呼叫方可以在密碼庫鎖定前重複�
 sshApprovalScopeConnection: 按連線
 sshApprovalScopeProcess: 按處理程序
 sshApprovalScopeApplication: 按應用程式
+sshApprovalScopeAll: 全部
 sshApprovalTimeout: 核准逾時
 sshApprovalTimeoutDetail: "逾時未處理的 SSH 簽章要求會自動取消。"
 sshAgentPipe: 具名管道

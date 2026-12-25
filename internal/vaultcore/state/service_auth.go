@@ -338,6 +338,9 @@ func (s *Service) commitSSODurable(gen uint64, client *api.Client, accountID, se
 		if err := s.cfg.Secrets.Delete(userKeyPrefix + accountID); err != nil {
 			return StatusLoggedOut, err
 		}
+		if err := s.cfg.Secrets.Delete(restartUnlockPrefix + accountID); err != nil {
+			return StatusLoggedOut, err
+		}
 	}
 	if err := s.retainLocalUnlock(snap, prevSnap, gen); err != nil {
 		return StatusLoggedOut, err

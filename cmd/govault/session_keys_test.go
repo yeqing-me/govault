@@ -33,6 +33,13 @@ func TestSessionKeyNeverReachesCredentialStore(t *testing.T) {
 	if restart.CopyUserKey("b") != nil || len(credentials.m) != 1 || credentials.m["refresh:a"] != "token" {
 		t.Fatal("incorrect persistent secrets", credentials.m)
 	}
+	if err := restart.Set("restart_unlock:a", "sealed"); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok, err := (&sessionKeys{credentials: credentials}).Get("restart_unlock:a"); err != nil || !ok || got != "sealed" {
+		t.Fatalf("restart unlock key did not persist: %q %v %v", got, ok, err)
+	}
+	_ = restart.Delete("restart_unlock:a")
 	_ = s.Delete("userkey:b")
 	if s.Has("b") || !bytes.Equal(second, make([]byte, len(second))) {
 		t.Fatal("retained deleted key")

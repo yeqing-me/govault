@@ -125,9 +125,86 @@ func (m *AppModel) finishUnlock() {
 		prefs := m.Prefs.Get()
 		m.finishSSHApproval(prefs.SSHAgentEnabled && prefs.SSHAgentFollowVault && m.Core.Status() == state.StatusUnlocked)
 	}
+	m.storeRestartUnlockKey()
 	m.ResetIdleTimer()
 	m.ReleaseSecureInput()
 	m.SyncNow(true)
+}
+
+// tryRestartUnlock unlocks the account once at startup when the user chose
+// to skip the password after restarting GoVault.
+func (m *AppModel) tryRestartUnlock() {
+	if m.restartUnlockTried || m.Hooks.Secrets == nil {
+		return
+	}
+	m.restartUnlockTried = true
+	if m.LockState.Get() != state.StatusLocked || m.Core.Status() != state.StatusLocked || !m.Prefs.Get().AutoUnlockOnRestart {
+		return
+	}
+	m.ReleaseSecureInput()
+	m.LockBusy.Set(true)
+	m.LockError.Set("")
+	gen, accountID := m.LockGeneration(), m.Prefs.Get().AccountID
+	ctx := state.WithAuthAttempt(context.Background(), m.Core.AuthAttempt())
+	go func() {
+		err := m.Core.UnlockWithRestartKey(ctx)
+		m.Scope.Post(func() {
+			if gen != m.LockGeneration() || accountID != m.Prefs.Get().AccountID {
+				return
+			}
+			m.LockBusy.Set(false)
+			if err != nil {
+				return
+			}
+			m.finishUnlock()
+		})
+	}()
+}
+
+func (m *AppModel) SetAutoUnlockOnRestart(on bool) {
+	if m.LockState.Get() != state.StatusUnlocked || m.Hooks.Secrets == nil {
+		return
+	}
+	id, attempt := m.Prefs.Get().AccountID, m.Core.AuthAttempt()
+	if id == "" {
+		return
+	}
+	current := func() bool { return id == m.Prefs.Get().AccountID && attempt == m.Core.AuthAttempt() }
+	go func() {
+		err := m.Core.SetAccountRestartUnlock(id, attempt, on)
+		m.Scope.Post(func() {
+			if err == nil {
+				m.UpdatePrefs(func(p UserPrefs) UserPrefs {
+					if p.AccountID == id {
+						p.AutoUnlockOnRestart = on
+					} else if account, ok := p.OtherAccounts[id]; ok {
+						p.OtherAccounts = maps.Clone(p.OtherAccounts)
+						account.AutoUnlockOnRestart = on
+						p.OtherAccounts[id] = account
+					}
+					return p
+				})
+			}
+			if !current() {
+				return
+			}
+			if err != nil {
+				m.ShowToast(ui.ToastError, locales.SaveFailed(m.Scope), m.errorText(err))
+			}
+		})
+	}()
+}
+
+func (m *AppModel) storeRestartUnlockKey() {
+	if !m.Prefs.Get().AutoUnlockOnRestart || m.Hooks.Secrets == nil {
+		return
+	}
+	id := m.Prefs.Get().AccountID
+	if id == "" {
+		return
+	}
+	attempt := m.Core.AuthAttempt()
+	go func() { _ = m.Core.SetAccountRestartUnlock(id, attempt, true) }()
 }
 
 func (m *AppModel) unlockFailed(msg string) {
@@ -473,6 +550,7 @@ func (m *AppModel) forgetAccount() {
 		p.AccountID = ""
 		p.KDF = nil
 		p.BiometricEnabled = false
+		p.AutoUnlockOnRestart = false
 		return p
 	})
 	m.Route.Set(RouteVault)

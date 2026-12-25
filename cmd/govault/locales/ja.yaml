@@ -660,6 +660,7 @@ logOutHint: ログアウトするとローカルの保管庫キャッシュが�
 security: セキュリティ
 autoLock: 自動ロック
 autoLockDetail: 一定時間操作がない場合に保管庫をロックします。
+autoUnlockOnRestart: 再起動後はパスワードなしでロック解除
 afterMinutes: "{count, plural, other {# 分後}}"
 afterHours: "{count, plural, other {# 時間後}}"
 afterSeconds: "{count, plural, other {# 秒後}}"
@@ -722,6 +723,7 @@ sshApprovalScopeDetail: "同じ鍵の承認を保管庫がロックされるま�
 sshApprovalScopeConnection: 接続ごと
 sshApprovalScopeProcess: プロセスごと
 sshApprovalScopeApplication: アプリごと
+sshApprovalScopeAll: すべて
 sshApprovalTimeout: 承認タイムアウト
 sshApprovalTimeoutDetail: "この時間内に応答がない SSH 署名リクエストをキャンセルします。"
 sshAgentPipe: 名前付きパイプ

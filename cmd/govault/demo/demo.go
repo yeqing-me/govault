@@ -173,6 +173,12 @@ func (s *Service) UnlockWithUserKey(_ context.Context, _ *crypto.SymmetricKey) e
 func (s *Service) EnableBiometricUnlock(store.SecretStore) error  { return nil }
 func (s *Service) DisableBiometricUnlock(store.SecretStore) error { return nil }
 
+func (s *Service) SetAccountRestartUnlock(string, uint64, bool) error { return nil }
+func (s *Service) UnlockWithRestartKey(context.Context) error {
+	s.setStatus(state.StatusUnlocked)
+	return nil
+}
+
 func (s *Service) Lock() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
