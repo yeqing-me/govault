@@ -159,6 +159,7 @@ type AppModel struct {
 	LockPasswordRef    core.Ref
 	localUnlock        *localUnlockUI
 	restartUnlockTried bool
+	restartUnlocking   *core.Signal[bool]
 
 	SidebarFilter   *core.Signal[state.SearchFilter]
 	SearchQuery     *core.Signal[string]
@@ -361,6 +362,7 @@ func NewAppModel(app *core.Scope, coreSvc DesktopVault, hooks PlatformHooks) *Ap
 		LockPassword:        core.NewSignal(app, ""),
 		LockBusy:            core.NewSignal(app, false),
 		LockError:           core.NewSignal(app, ""),
+		restartUnlocking:    core.NewSignal(app, coreSvc.Status() == state.StatusLocked && hooks.Secrets != nil && p.AutoUnlockOnRestart),
 		LockShowPW:          core.NewSignal(app, false),
 		SidebarFilter:       core.NewSignal(app, state.SearchFilter{Category: state.FilterAll}),
 		SearchQuery:         core.NewSignal(app, ""),

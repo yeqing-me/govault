@@ -54,6 +54,9 @@ func mainWindowContent(m *AppModel) core.Node {
 					if m.ReSignIn.Get() {
 						return LoginView(cx, m)
 					}
+					if m.restartUnlocking.Get() {
+						return core.View{TestID: "startup-unlocking", Class: "flex-1 bg-gv-canvas"}
+					}
 					return LockView(cx, m)
 				default:
 					return LoginView(cx, m)

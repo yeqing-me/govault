@@ -135,12 +135,18 @@ func (m *AppModel) finishUnlock() {
 // to skip the password after restarting GoVault.
 func (m *AppModel) tryRestartUnlock() {
 	if m.restartUnlockTried || m.Hooks.Secrets == nil {
+		if m.restartUnlocking != nil {
+			m.restartUnlocking.Set(false)
+		}
 		return
 	}
 	m.restartUnlockTried = true
-	if m.LockState.Get() != state.StatusLocked || m.Core.Status() != state.StatusLocked || !m.Prefs.Get().AutoUnlockOnRestart {
+	if m.LockState.Get() != state.StatusLocked || m.Core.Status() != state.StatusLocked ||
+		!m.Prefs.Get().AutoUnlockOnRestart || m.ReSignIn.Get() {
+		m.restartUnlocking.Set(false)
 		return
 	}
+	m.restartUnlocking.Set(true)
 	m.ReleaseSecureInput()
 	m.LockBusy.Set(true)
 	m.LockError.Set("")
@@ -150,13 +156,16 @@ func (m *AppModel) tryRestartUnlock() {
 		err := m.Core.UnlockWithRestartKey(ctx)
 		m.Scope.Post(func() {
 			if gen != m.LockGeneration() || accountID != m.Prefs.Get().AccountID {
+				m.restartUnlocking.Set(false)
 				return
 			}
 			m.LockBusy.Set(false)
 			if err != nil {
+				m.restartUnlocking.Set(false)
 				return
 			}
 			m.finishUnlock()
+			m.restartUnlocking.Set(false)
 		})
 	}()
 }
@@ -559,6 +568,9 @@ func (m *AppModel) forgetAccount() {
 // clearUnlockedUI removes everything the unlocked vault put on screen or in
 // memory: drafts, dialogs, revealed secrets, backups and lists.
 func (m *AppModel) clearUnlockedUI() {
+	if m.restartUnlocking != nil {
+		m.restartUnlocking.Set(false)
+	}
 	m.cancelItemDrag()
 	if m.SyncState.Get() == SyncInProgress {
 		m.SyncState.Set(SyncIdle)
@@ -621,6 +633,9 @@ func (m *AppModel) LockOnSystemEvent() bool {
 	if m.LockState.Get() != state.StatusUnlocked {
 		// A sign-in or unlock still running must not finish after the
 		// sleep, including a biometric prompt answered later.
+		if m.restartUnlocking != nil {
+			m.restartUnlocking.Set(false)
+		}
 		m.Core.RevokeAuthAttempts()
 		m.RevokePending()
 		m.clearAuthInputs()

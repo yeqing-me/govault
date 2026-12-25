@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -59,6 +60,44 @@ func TestAutoUnlockOnRestartSetting(t *testing.T) {
 	app.WaitFor("text:Save failed", 2*time.Second)
 	if m.Prefs.Get().AutoUnlockOnRestart || svc.restartUnlock {
 		t.Fatal("failed save changed restart unlock preference")
+	}
+}
+
+func TestAutoUnlockOnRestartDoesNotShowPasswordPage(t *testing.T) {
+	svc := newMockVaultService(state.StatusLocked)
+	svc.restartUnlock = true
+	started, gate := make(chan struct{}, 1), make(chan struct{})
+	svc.restartUnlockStarted, svc.restartUnlockGate = started, gate
+	var closeGate sync.Once
+	release := func() { closeGate.Do(func() { close(gate) }) }
+	t.Cleanup(release)
+	const key = "govault.auto-unlock-no-flash-test"
+	prefs := `{"version":1,"value":{"accountId":"acct-1","autoUnlockOnRestart":true}}`
+	var m *AppModel
+	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
+		m = NewAppModel(cx, svc, PlatformHooks{PrefsKey: key, Secrets: noSecrets{}})
+		m.MainWinVisible.Set(true)
+		return MainWindowView(cx, m)
+	}, nsgotest.Size(1100, 760), nsgotest.Storage(map[string]string{key: prefs}))
+	app.WaitUntil(2*time.Second, func() bool {
+		select {
+		case <-started:
+			return true
+		default:
+			return false
+		}
+	})
+	if app.Exists("id:lock-screen") || app.Exists("id:lock-password") {
+		t.Fatal("password page shown while restart unlock is pending")
+	}
+	app.Find("id:startup-unlocking")
+	release()
+	app.WaitUntil(2*time.Second, func() bool {
+		return m.LockState.Get() == state.StatusUnlocked && svc.Status() == state.StatusUnlocked
+	})
+	app.WaitFor("id:vault-shell", 2*time.Second)
+	if app.Exists("id:startup-unlocking") {
+		t.Fatal("startup placeholder remained after unlock")
 	}
 }
 

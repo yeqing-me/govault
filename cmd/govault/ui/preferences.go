@@ -250,6 +250,9 @@ func (m *AppModel) ApplySnapshotMeta(meta *AccountSnapshotMeta) {
 	if !meta.LastSyncAt.IsZero() {
 		m.LastSync.Set(meta.LastSyncAt)
 	}
+	if !m.restartUnlockTried && m.restartUnlocking != nil {
+		m.restartUnlocking.Set(m.LockState.Get() == state.StatusLocked && m.Hooks.Secrets != nil && m.Prefs.Get().AutoUnlockOnRestart)
+	}
 }
 
 // EnsureDeviceID gives the app its device identifier on first launch and
